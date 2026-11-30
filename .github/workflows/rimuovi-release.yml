@@ -1,0 +1,25 @@
+# Cancella le release (e i relativi tag) elencate in .github/rimuovi-release.txt, una per riga (es. v2.0.0).
+name: Rimuovi release
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/rimuovi-release.txt"]
+
+permissions:
+  contents: write
+
+jobs:
+  rimuovi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cancella
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          grep -v '^\s*#' .github/rimuovi-release.txt | while read -r tag; do
+            [ -z "$tag" ] && continue
+            echo "Cancello $tag"
+            gh release delete "$tag" --repo "${{ github.repository }}" --cleanup-tag --yes || echo "$tag non trovata"
+          done

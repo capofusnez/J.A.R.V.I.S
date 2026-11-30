@@ -1,0 +1,2 @@
+# Release da cancellare (una per riga)
+v2.0.0
