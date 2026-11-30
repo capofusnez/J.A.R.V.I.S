@@ -1,20 +1,2 @@
-{
- "name": "J.A.R.V.I.S.",
- "short_name": "Jarvis",
- "start_url": "/",
- "display": "standalone",
- "background_color": "#02070d",
- "theme_color": "#02070d",
- "icons": [
-  {
-   "src": "/icona-192.png",
-   "sizes": "192x192",
-   "type": "image/png"
-  },
-  {
-   "src": "/icona.png",
-   "sizes": "512x512",
-   "type": "image/png"
-  }
- ]
-}
+{"name":"Jarvis","short_name":"Jarvis","start_url":"/","display":"standalone","background_color":"#050b14","theme_color":"#050b14",
+ "icons":[{"src":"/icona-192.png","sizes":"192x192","type":"image/png"},{"src":"/icona.png","sizes":"512x512","type":"image/png"}]}

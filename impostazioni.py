@@ -1,11 +1,8 @@
-"""Impostazioni di Jarvis Plus.
+"""Impostazioni di Jarvis: un solo file, impostazioni.json, che si modifica dalla pagina (ingranaggio).
 
-Due fonti, la seconda vince sulla prima:
-  1. il file .env (facoltativo, vedi .env.example);
-  2. il file impostazioni.json, che si modifica dalla pagina "Impostazioni" senza toccare file a mano.
-
-Senza nessuna chiave Jarvis parte lo stesso: usa il cervello locale (Ollama) se c'è.
-Ogni programma fa:  from impostazioni import env, nome_utente
+Chi preferisce può mettere le stesse chiavi in un file .env accanto al programma (NOME=Mario): vale come valore di
+partenza, e quello che si salva dalla pagina ha la precedenza. Anche le variabili d'ambiente con lo stesso nome valgono.
+Senza nessuna chiave Jarvis parte lo stesso e usa il cervello locale (Ollama).
 """
 import json
 import os
@@ -13,95 +10,85 @@ import sys
 import threading
 from pathlib import Path
 
-if getattr(sys, "frozen", False):                    # eseguibile compilato: i dati stanno accanto all'exe
-    CARTELLA = Path(sys.executable).resolve().parent
-else:
-    CARTELLA = Path(__file__).resolve().parent
-FILE_ENV = CARTELLA / ".env"
+CARTELLA = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 FILE_JSON = CARTELLA / "impostazioni.json"
-_blocco = threading.Lock()
+FILE_ENV = CARTELLA / ".env"
 
-# Chiavi che la pagina può modificare (e solo queste): nome -> descrizione breve
-CHIAVI_MODIFICABILI = {
-    "NOME", "TITOLO", "LAT", "LON", "GROQ_API_KEY", "GEMINI_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
-    "MOTORE", "PRESTAZIONI", "MODELLO_LOCALE", "OLLAMA_URL", "VOCE_LOCALE", "JARVIS_HOST", "JARVIS_PORTA",
-    "AGGIORNAMENTI_AUTO", "TAVILY_API_KEY",
-}
-SEGRETE = {"GROQ_API_KEY", "GEMINI_API_KEY", "TELEGRAM_BOT_TOKEN", "TAVILY_API_KEY"}
+MODIFICABILI = (
+    "NOME", "TITOLO", "LAT", "LON",
+    "MOTORE", "PRESTAZIONI", "MODELLO_LOCALE", "OLLAMA_URL",
+    "GROQ_API_KEY", "GEMINI_API_KEY", "TAVILY_API_KEY",
+    "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
+    "GMAIL_INDIRIZZO", "GMAIL_PASSWORD_APP",
+    "VOCE_LOCALE", "JARVIS_HOST", "JARVIS_PORTA", "AGGIORNAMENTI_AUTO",
+)
+SEGRETE = ("GROQ_API_KEY", "GEMINI_API_KEY", "TAVILY_API_KEY", "TELEGRAM_BOT_TOKEN", "GMAIL_PASSWORD_APP")
+_lucchetto = threading.Lock()
 
 
-def _leggi_env():
-    valori = {}
-    if FILE_ENV.exists():
+def _da_env_file():
+    out = {}
+    try:
         for riga in FILE_ENV.read_text(encoding="utf-8").splitlines():
-            riga = riga.strip()
-            if "=" in riga and not riga.startswith("#"):
-                chiave, valore = riga.split("=", 1)
-                valore = valore.split(" #", 1)[0].split("\t#", 1)[0]
-                valori[chiave.strip()] = valore.strip().strip('"').strip("'")
-    return valori
+            chiave, sep, valore = riga.partition("=")
+            chiave = chiave.strip()
+            if sep and chiave in MODIFICABILI and not chiave.startswith("#"):
+                out[chiave] = valore.split(" #")[0].strip().strip("\"'")
+    except OSError:
+        pass
+    return out
 
 
-def _leggi_json():
+def _da_json():
     try:
         dati = json.loads(FILE_JSON.read_text(encoding="utf-8"))
-        return {k: str(v) for k, v in dati.items() if k in CHIAVI_MODIFICABILI}
+        return {k: str(v) for k, v in dati.items() if k in MODIFICABILI}
     except (OSError, ValueError, AttributeError):
         return {}
 
 
-class _Env(dict):
-    """Dizionario che si può ricaricare a caldo quando cambiano le impostazioni."""
-
+class Valori(dict):
     def ricarica(self):
-        nuovo = _leggi_env()
-        nuovo.update(_leggi_json())
-        for k in list(os.environ):                   # le variabili d'ambiente JARVIS_* hanno la precedenza
-            if k in CHIAVI_MODIFICABILI:
-                nuovo[k] = os.environ[k]
+        tutto = _da_env_file()
+        tutto.update(_da_json())
+        tutto.update({k: os.environ[k] for k in MODIFICABILI if k in os.environ})
         self.clear()
-        self.update(nuovo)
+        self.update(tutto)
 
 
-env = _Env()
+env = Valori()
 env.ricarica()
 
 
 def salva(modifiche):
-    """Scrive in impostazioni.json le chiavi permesse. Un valore vuoto cancella la chiave. Ritorna le chiavi cambiate."""
-    with _blocco:
+    """Salva i valori permessi (stringa vuota = cancella). Ritorna l'elenco delle chiavi toccate."""
+    toccate = []
+    with _lucchetto:
         try:
-            attuali = json.loads(FILE_JSON.read_text(encoding="utf-8"))
+            dati = json.loads(FILE_JSON.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            attuali = {}
-        cambiate = []
-        for k, v in (modifiche or {}).items():
-            if k not in CHIAVI_MODIFICABILI:
+            dati = {}
+        for chiave, valore in (modifiche or {}).items():
+            if chiave not in MODIFICABILI:
                 continue
-            v = str(v).strip()
-            if v == "" and k not in attuali:
-                continue
-            if v == "":
-                attuali.pop(k, None)
+            valore = str(valore).strip()
+            if valore:
+                dati[chiave] = valore
+            elif chiave in dati:
+                del dati[chiave]
             else:
-                attuali[k] = v
-            cambiate.append(k)
-        tmp = FILE_JSON.with_suffix(".tmp")
-        tmp.write_text(json.dumps(attuali, ensure_ascii=False, indent=2), encoding="utf-8")
-        tmp.replace(FILE_JSON)
+                continue
+            toccate.append(chiave)
+        provvisorio = FILE_JSON.with_name(FILE_JSON.name + ".tmp")
+        provvisorio.write_text(json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8")
+        provvisorio.replace(FILE_JSON)
         env.ricarica()
-    return cambiate
+    return toccate
 
 
-def pubbliche():
-    """Impostazioni per la pagina: i segreti non escono mai, si vede solo se sono presenti."""
-    out = {}
-    for k in sorted(CHIAVI_MODIFICABILI):
-        if k in SEGRETE:
-            out[k] = {"presente": bool(env.get(k))}
-        else:
-            out[k] = env.get(k, "")
-    return out
+def per_la_pagina():
+    """I valori per la pagina: dei segreti si dice solo se ci sono."""
+    return {k: ({"presente": bool(env.get(k))} if k in SEGRETE else env.get(k, "")) for k in MODIFICABILI}
 
 
 def nome_utente():
@@ -109,15 +96,15 @@ def nome_utente():
 
 
 def titolo():
-    return env.get("TITOLO", "signore").strip() or "signore"
+    return env.get("TITOLO", "").strip() or "signore"
 
 
-def porta():
+def _numero(chiave, predefinito):
     try:
-        return int(env.get("JARVIS_PORTA", "8765"))
+        return int(env.get(chiave, predefinito))
     except ValueError:
-        return 8765
+        return predefinito
 
 
-PORTA = porta()
-HOST = env.get("JARVIS_HOST", "127.0.0.1")
+PORTA = _numero("JARVIS_PORTA", 8765)
+HOST = env.get("JARVIS_HOST", "127.0.0.1") or "127.0.0.1"

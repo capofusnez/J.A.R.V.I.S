@@ -4,9 +4,9 @@ Per Windows e Mac si compila sul sistema stesso: un .exe si crea solo da Windows
 import subprocess
 import sys
 
-NASCOSTI = ["server", "ascolta_sveglia", "telegram_bot", "controlla_posta", "cervello", "voce_locale", "eventi",
+NASCOSTI = ["server", "agente", "cloud", "meteo", "voce", "appunti", "posta", "canale_telegram", "orecchio", "eventi",
             "motore", "moduli", "ollama_locale", "prestazioni", "aggiornamenti", "versione", "pc", "impostazioni",
-            "jarvis_config", "sounddevice", "vosk", "kokoro_onnx", "psutil", "numpy"]
+            "sounddevice", "vosk", "kokoro_onnx", "psutil", "numpy"]
 cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile", "--name", "Jarvis", "--add-data",
        "web" + (";" if sys.platform == "win32" else ":") + "web"]
 for n in NASCOSTI:
