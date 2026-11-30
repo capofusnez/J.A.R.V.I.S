@@ -12,6 +12,35 @@ Funziona su **Windows, Mac e Linux**, dal telefono (stessa rete) e da Telegram.
 Si aggiorna da solo: all'avvio e ogni 6 ore controlla le nuove versioni, le scarica, ne verifica l'integrità (SHA-256) e
 si sostituisce. Si spegne da ⚙ › Aggiornamenti. Guida completa nella [Wiki](https://github.com/capofusnez/J.A.R.V.I.S/wiki).
 
+## Come si presenta
+
+<p align="center"><img src="docs/img/principale.jpg" alt="Pagina principale: nucleo animato, motore e pannello Elaborazione dati" width="900"></p>
+
+**Pagina principale.** Il nucleo cambia stato (standby, ascolto, elaboro, parla). A destra la mappa **Motore** e il pannello
+**Elaborazione dati**. In basso il pulsante **MIC/MUTO**, la chat e l'ingranaggio delle Impostazioni.
+
+### Si vede quando ragiona, e con quale cervello
+<p align="center"><img src="docs/img/ragiona-locale.jpg" alt="Jarvis sta ragionando in locale con Ollama" width="900"></p>
+
+Mentre pensa, la mappa accende **CLOUD** o **LOCALE** e mostra il modello in uso; il pannello sotto racconta ogni passaggio.
+
+### MIC / MUTO
+<p align="center"><img src="docs/img/muto.jpg" alt="Microfono in MUTO: Jarvis è a riposo" width="900"></p>
+
+In **MUTO** Jarvis è a riposo e non analizza l'audio. Si torna ad ascoltare premendo di nuovo il pulsante.
+
+### Sul telefono
+<p align="center"><img src="docs/img/telefono.jpg" alt="Jarvis sul telefono" width="300"></p>
+
+Con `JARVIS_HOST=0.0.0.0` la stessa pagina si apre dal telefono, sulla rete di casa.
+
+### Impostazioni
+| | |
+|---|---|
+| <img src="docs/img/imp-generale.png" alt="Impostazioni: Generale"> **Generale** | <img src="docs/img/imp-cervello.png" alt="Impostazioni: Cervello"> **Cervello** e prestazioni |
+| <img src="docs/img/imp-modelli.png" alt="Impostazioni: Modelli locali"> **Modelli locali**, con peso e download | <img src="docs/img/imp-voce.png" alt="Impostazioni: Voce"> **Voce** |
+| <img src="docs/img/imp-moduli.png" alt="Impostazioni: Moduli"> **Moduli** | <img src="docs/img/imp-aggiornamenti.png" alt="Impostazioni: Aggiornamenti"> **Aggiornamenti** automatici |
+
 ## Cosa c'è di nuovo rispetto alla base
 
 | | |
