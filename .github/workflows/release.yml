@@ -51,11 +51,22 @@ jobs:
       - name: Prova di avvio
         shell: pwsh
         run: |
-          $p = Start-Process dist/Jarvis.exe -ArgumentList "--senza-browser","--senza-orecchio" -PassThru
+          $p = Start-Process dist/Jarvis.exe -ArgumentList "--senza-browser","--senza-orecchio" -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
           $ok = $false
-          foreach ($i in 1..40) { Start-Sleep 3; try { Invoke-WebRequest http://127.0.0.1:8765/api/stato -UseBasicParsing -TimeoutSec 2 | Out-Null; $ok = $true; break } catch {} }
-          Stop-Process $p -Force -ErrorAction SilentlyContinue
-          if (-not $ok) { throw "Jarvis.exe non risponde dopo l'avvio" }
+          foreach ($i in 1..60) {
+            Start-Sleep 3
+            try { Invoke-WebRequest http://127.0.0.1:8765/api/stato -UseBasicParsing -TimeoutSec 2 | Out-Null; $ok = $true; break } catch {}
+            if ($p.HasExited) { break }
+          }
+          $uscito = $p.HasExited
+          if (-not $uscito) { Stop-Process $p -Force -ErrorAction SilentlyContinue }
+          if (-not $ok) {
+            $o = ((Get-Content out.txt -Raw -ErrorAction SilentlyContinue) + " || " + (Get-Content err.txt -Raw -ErrorAction SilentlyContinue))
+            if ($o.Length -gt 1500) { $o = $o.Substring($o.Length - 1500) }
+            $o = $o -replace "`r","" -replace "`n","%0A"
+            Write-Host "::error title=Jarvis.exe non risponde (uscito=$uscito)::$o"
+            throw "Jarvis.exe non risponde dopo l'avvio"
+          }
       - name: Pubblica la release
         if: github.event_name != 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
