@@ -1,149 +1,59 @@
-# J.A.R.V.I.S. — assistente vocale locale
+# J.A.R.V.I.S. Plus
 
-Assistente vocale in stile film per Windows: **Python + PyQt6**, ragionamento con **Ollama**, riconoscimento vocale
-**faster-whisper**, voci offline (Kokoro/Piper), controllo del PC a voce, moduli creati da Jarvis stesso e
-interfaccia HUD con mappa neurale. Tutto gira in locale; i dati restano accanto all'exe.
+Assistente personale **in italiano**: pagina web con il nucleo animato, ascolto sempre attivo con parola di
+risveglio, cervello **cloud + locale a scelta automatica**, e pensato per girare anche su **PC molto datati**.
+Funziona su **Windows, Mac e Linux**, dal telefono (stessa rete) e da Telegram.
 
-## Indice
+> Derivato da [jarvis-base](https://github.com/AndreaBuzzatti/jarvis-base) (MIT). Vedi `NOTICE`.
 
-- [Avvio](#avvio)
-- [Interfaccia](#interfaccia)
-- [Ascolto con il nome](#ascolto-con-il-nome)
-- [Riconoscere le voci](#riconoscere-le-voci)
-- [Cosa puoi dire](#cosa-puoi-dire)
-- [Voce di Jarvis](#voce-di-jarvis)
-- [Moduli creati da Jarvis](#moduli-creati-da-jarvis)
-- [Impostazioni](#impostazioni)
-- [Modelli](#modelli)
-- [Risoluzione problemi](#risoluzione-problemi)
+## Scarica
 
-## Avvio
+**[⬇ Jarvis.exe per Windows](https://github.com/capofusnez/J.A.R.V.I.S/releases/latest)** — doppio clic e parte, niente da installare.
+Si aggiorna da solo: all'avvio e ogni 6 ore controlla le nuove versioni, le scarica, ne verifica l'integrità (SHA-256) e
+si sostituisce. Si spegne da ⚙ › Aggiornamenti. Guida completa nella [Wiki](https://github.com/capofusnez/J.A.R.V.I.S/wiki).
 
-1. Estrai tutto in una cartella (per esempio `C:\Jarvis`).
-2. Doppio clic su `avvia.bat`: la prima volta installa le librerie (qualche minuto), poi parte da solo.
-   Serve **Python 3.11 o più recente**. Se manca Ollama, Jarvis lo scarica e lo installa chiedendo il permesso.
-3. Modelli: da **Impostazioni (⚙) → MODELLI** scegli e scarica quelli che vuoi, oppure `ollama pull qwen2.5`.
-4. Posta (facoltativa): da **Impostazioni → POSTA / ACCOUNT**, oppure copia `env_example.txt` in `.env` e compila
-   indirizzo e "password per le app". Il `.env` sta accanto a `main.py` / `Jarvis.exe`.
+## Cosa c'è di nuovo rispetto alla base
 
-Durante l'avvio il pulsante **ANNULLA E CHIUDI** (o Esc / Alt+F4) ferma download e installer e chiude tutto.
-
-## Interfaccia
-
-Al centro la **mappa neurale**: i collegamenti reali di Jarvis.
-
-- catena della voce: ASCOLTO → WHISPER → CERVELLO → VOCE → ALTOPARLANTE
-- un nodo per ogni modello Ollama acceso (**BASE** = chat principale), più MEMORIA, POSTA e RICERCA
-- tutti i moduli-strumento attorno al cervello; quando Jarvis usa un modello o uno strumento il nodo si illumina
-
-| Segno sulla mappa | Significato |
+| | |
 |---|---|
-| linea piena | modulo collegato |
-| linea rotta + X | modulo disattivato (`config.json`) o modello non installato |
-| nodo vuoto giallo | modulo creato da Jarvis, in attesa del tuo «installa» |
-| rombo giallo | modulo creato da Jarvis |
+| 🧠 **Cervello a scelta automatica** | Groq e Gemini (cloud) **oppure** Ollama (locale). Di norma il cloud; se manca rete o chiave passa al locale. Posta e appunti vanno prima al locale, così non escono dal PC. Senza nessuna chiave funziona solo con Ollama. |
+| 🪶 **Modalità leggera** | Su PC con ≤ 8 GB di RAM o ≤ 4 core si attiva da sola: contesto corto, risposte brevi, poca cronologia, un core libero, modello locale più piccolo. Si forza da ⚙ › Cervello. |
+| 🎙️ **MIC / MUTO** | Un solo pulsante. Acceso: ascolta sempre la parola di risveglio. MUTO: l'audio non viene nemmeno analizzato (zero CPU) e Jarvis resta a riposo. Vale per la pagina e per l'orecchio Vosk. |
+| ⚙ **Impostazioni** | Una pagina con tutto: nome, chiavi, cervello, prestazioni, modelli locali (peso in GB, scarica con avanzamento, annulla, cancella), voce, moduli, aggiornamenti. Si modifica solo dal computer su cui gira Jarvis. |
+| 🗺️ **Motore dinamico** | Una mappa mostra se sta ragionando in **cloud** o in **locale**, e con quale modello. |
+| 📟 **Elaborazione dati** | Un pannello in tempo reale: cosa ha sentito, con che cervello pensa, moduli eseguiti, errori. |
+| 🧩 **Moduli** | «Crea un modulo che tira un dado»: il codice viene scritto, controllato e provato, poi si attiva con «installa dado» o dal pulsante. |
+| 💻 **Comandi del PC** | «Apri la calcolatrice», «apri YouTube»: elenco chiuso e solo dal computer stesso. |
+| 🔄 **Aggiornamenti** | Da GitHub Releases, con un clic. Non toccano chiavi, impostazioni, moduli e appunti. |
 
-A sinistra, vicino alle specifiche del PC, la riga **MODELLO** mostra il modello base; durante una risposta diventa
-`▶ nome · BASE` oppure `▶ nome · POTENTE`. A destra, sotto la chat, il pannello **ELABORAZIONE DATI** mostra in tempo
-reale ascolto, input capito, modello usato, strumenti, output e tempi.
+## Avvio rapido
 
-| Tasto | Azione |
-|---|---|
-| F2 | solo mappa (nasconde i pannelli laterali) |
-| F8 | microfono muto / attivo |
-| F9 | Impostazioni |
-| F10 | mostra/nasconde ELABORAZIONE DATI |
-| F11 | schermo intero |
+1. Installa **Python 3.10+** e (facoltativo) [Ollama](https://ollama.com).
+2. Windows: doppio clic su `avvia.bat`. Mac/Linux: `./avvia.sh`. La prima volta installa il necessario.
+3. Si apre la pagina: premi ⚙ e inserisci nome e, se vuoi, le chiavi gratuite
+   ([Groq](https://console.groq.com/keys), [Gemini](https://aistudio.google.com/apikey)). Oppure vai su
+   *Modelli locali* e scarica un modello piccolo.
+4. Facoltativo, per la voce e l'ascolto a microfono: `python scarica_modelli.py` (circa 400 MB).
 
-Pulsante **MIC ●** (verde = in ascolto) / **MUTO** (rosso = a riposo) in basso: puoi sempre scrivere a Jarvis.
+PC molto vecchio? Avvia con `python avvia.py --senza-orecchio` e usa la pagina scrivendo.
 
-## Ascolto con il nome
+## Eseguibile e release
 
-All'avvio Jarvis è già in ascolto e ignora tutto finché non dici **«Jarvis»**.
+L'exe lo compila GitHub da solo: basta creare un tag (`git tag v2.0.1 && git push origin v2.0.1`) e il flusso
+`.github/workflows/release.yml` pubblica la release con `Jarvis.exe`. A mano: `python compila.py` (da Windows).
+Metti accanto all'exe la cartella `modelli/` se vuoi voce e ascolto locali. Il repository degli aggiornamenti è in `versione.py`.
 
-- «ehi Jarvis, che ore sono» → risponde subito.
-- Solo «Jarvis» → due note brevi e aspetta che parli (circa 10 s). Se non parli più torna in attesa.
-- Se ti fa una domanda o aspetta una conferma tiene il microfono aperto circa 14 s.
+## Sicurezza
 
-Variabili: `JARVIS_WAKE_WAIT`, `JARVIS_REPLY_WAIT` (secondi), `JARVIS_AUTOSTART=0` per non avviare l'ascolto all'accensione.
+- Impostazioni, moduli, aggiornamenti e comandi del PC rispondono solo a richieste dal computer stesso.
+- `JARVIS_HOST=0.0.0.0` apre la pagina alla rete di casa (solo chat e voce): mai a internet.
+- I moduli generati passano un controllo (niente file, sistema o processi) e una prova in un processo a parte.
+  È un filtro prudente, **non una sandbox perfetta**: installa solo moduli di cui capisci l'effetto.
 
-## Riconoscere le voci
+## Cartelle
 
-Tutto in locale. Al primo avvio scarica un piccolo modello (~26 MB) in `voices\speaker_model.onnx`; serve `onnxruntime`.
-Le impronte (non l'audio) stanno in `data\voiceprints.json`.
+`server.py` cervello e pagina · `motore.py` scelta cloud/locale · `ollama_locale.py` modelli ·
+`prestazioni.py` modalità leggera · `moduli.py` · `aggiornamenti.py` · `pc.py` · `ascolta_sveglia.py` orecchio ·
+`web/` pagina · `jarvis_hud.py` HUD per Mac (versione della base, senza le novità)
 
-| Dì | Effetto |
-|---|---|
-| «impara la mia voce, sono Andrea» | ascolta quattro frasi e impara; il primo presentato è il proprietario |
-| «impara la voce di Marco» | poi fai parlare Marco per quattro frasi |
-| «ora sta parlando Marco» | assegna a Marco le frasi appena sentite |
-| «chi sta parlando» / «chi conosci» | dice chi riconosce |
-| «dimentica la voce di Marco» | la cancella |
-| «rispondi solo a me» / «rispondi a tutti» | ignora / ascolta le altre voci |
-
-Gli altri possono chiacchierare con Jarvis, ma spegnimento, cancellazioni, email, mouse/tastiera, moduli e aggiornamenti
-li accetta solo dal proprietario (da tastiera sei sempre il proprietario). Variabili: `JARVIS_VOICE_GATE=0` disattiva
-il blocco; `JARVIS_VOICE_THRESHOLD` (predefinito `0.42`, più alto = più severo).
-
-## Cosa puoi dire
-
-| Area | Esempi |
-|---|---|
-| Conversazione | parla normalmente; compiti difficili, codice e moduli usano il modello più adatto |
-| Media | «metti in pausa», «riprendi», «prossima canzone» |
-| Finestre | «minimizza», «chiudi la finestra», «cambia finestra», «passa a Chrome», «quali finestre ho aperte» |
-| Tastiera | «digita ciao a tutti», «premi invio», «premi controllo c», «incolla» |
-| Mouse | «clicca», «doppio clic», «scorri giù», «sposta il mouse al centro» |
-| Schermo | «fai uno screenshot», «luminosità al 60» |
-| Sistema | «blocca il computer», «stato della batteria», «quanto spazio ho sul disco», «apri la calcolatrice» |
-| File | «trova il file fattura marzo», «apri la cartella download», «crea una cartella Progetti sul desktop» |
-| Posta | «ci sono email nuove?», «leggi l'ultima email», «scrivi un'email a Marco per dirgli che…» |
-| Memoria | «ricorda che…», «dimentica che…», «cosa sai di me?» |
-| Aggiornamenti | «controlla gli aggiornamenti», «installa l'aggiornamento», «che versione sei» |
-| Informazioni | «quali modelli hai», «quali account hai», «usa l'account lavoro» |
-
-**Con conferma a voce** (rispondi «conferma» entro 30 s, oppure «annulla»): spegnere, riavviare, sospendere,
-chiudere la sessione, svuotare il cestino, cancellare un file (va nel cestino). «annulla lo spegnimento» lo ferma.
-La posta viene inviata solo dopo il tuo «invia». File e cartelle si toccano solo nella cartella utente.
-
-## Voce di Jarvis
-
-«usa la voce di Nicola» (uomo) / «usa la voce di Sara» (donna): voci **offline**, ~90 MB la prima volta.
-`nicola-hd` / `sara-hd` sono a qualità massima (~310 MB). Altre: `elsa` (Windows), `diego`, `giuseppe`, `isabella`
-(Edge, online), `paola`, `riccardo` (Piper, offline). «cambia voce», «elenco voci». Per provarle: `python provavoce.py`.
-
-## Moduli creati da Jarvis
-
-«crea un modulo che converte le valute»: il modello di codice scrive il modulo, Jarvis lo controlla e lo mette in
-`moduli\_pending`. Dì **«installa»** per attivarlo (compare collegato sulla mappa) oppure **«annulla»**. Poi basta
-chiedere «converti 10 euro in dollari». Jarvis non modifica mai da solo i suoi file principali.
-Se un modulo non si collega: passa il mouse sul nodo (di solito manca una libreria: `pip install nome-libreria`);
-il motivo è anche in `logs\jarvis.log`, riga `[MODULI]`. Un modulo con `false` in `config.json` è spento di proposito.
-
-## Impostazioni
-
-Ingranaggio in alto a destra, oppure **F9**.
-
-- **MODELLI** — tutti i modelli Ollama con i GB che occupano; per ognuno acceso/spento e per cosa va usato (chat, veloce,
-  difficile, codice, ragionamento, immagini). Jarvis sceglie da solo il più adatto. Scarica dall'elenco (con i GB) o con
-  un nome, con barra di avanzamento e Annulla. «Elimina» cancella anche i file dal disco. I modelli *cloud*
-  (es. `kimi-k3.1-pro:cloud`) sono a pagamento e restano spenti finché non li accendi tu.
-- **POSTA / ACCOUNT** — più account (Gmail, iCloud, Yahoo…): indirizzo, password per le app, nome; «Prova accesso».
-  Le password stanno in `data\accounts.json`.
-- **VOCI** — le persone riconosciute, «dimentica la voce», «ascolta solo il proprietario».
-
-
-## Modelli
-
-Se il modello grande non parte (errore 500 di Ollama, di solito memoria insufficiente: un 14b vuole ~9–10 GB liberi),
-Jarvis lo dice, usa il modello normale e riprova dopo 10 minuti. Per uno più leggero: `ollama pull qwen2.5-coder:7b`
-e `JARVIS_CODER_MODEL=qwen2.5-coder:7b`. Predefiniti: `qwen2.5` (`JARVIS_MODEL`) e `qwen2.5-coder:14b`
-(`JARVIS_CODER_MODEL`), caricato solo quando serve.
-
-
-## Risoluzione problemi
-
-- **`.env` non letto**: deve chiamarsi esattamente `.env` (anche `.env.txt` viene letto) e stare accanto all'exe; riavvia.
-  Dì «ci sono email nuove?»: Jarvis ti dice cosa manca.
-- **Errore 500 di Ollama**: memoria insufficiente per il modello, vedi [Modelli](#modelli).
-- **Qualcosa non parte**: guarda `logs\jarvis.log` e `logs\jarvis_crash.log`.
+Licenza MIT.

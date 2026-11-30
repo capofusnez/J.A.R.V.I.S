@@ -1,0 +1,64 @@
+# Quando viene creato un tag (es. v2.0.1) GitHub compila Jarvis.exe su Windows e pubblica la release.
+# Gli exe già installati la trovano da soli (aggiornamento automatico) e si sostituiscono.
+name: Release
+
+on:
+  push:
+    tags: ["v*", "V*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Numero di versione dal tag
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v","V")
+          (Get-Content versione.py) -replace '^VERSIONE = .*', "VERSIONE = `"$v`"" | Set-Content versione.py -Encoding utf8
+          Get-Content versione.py
+      - name: Installa
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+      - name: Compila
+        run: python compila.py
+      - name: Controllo e impronta
+        shell: pwsh
+        run: |
+          $f = Get-Item dist/Jarvis.exe
+          if ($f.Length -lt 20MB) { throw "Jarvis.exe troppo piccolo" }
+          $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+          Set-Content -NoNewline -Path dist/Jarvis.exe.sha256 -Value $h
+          Write-Host "SHA256 $h"
+      - name: Prova di avvio
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/Jarvis.exe -ArgumentList "--senza-browser","--senza-orecchio" -PassThru
+          $ok = $false
+          foreach ($i in 1..40) { Start-Sleep 3; try { Invoke-WebRequest http://127.0.0.1:8765/config -UseBasicParsing -TimeoutSec 2 | Out-Null; $ok = $true; break } catch {} }
+          Stop-Process $p -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { throw "Jarvis.exe non risponde dopo l'avvio" }
+      - name: Pubblica la release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Jarvis.exe
+            dist/Jarvis.exe.sha256
+          body_path: RELEASE_NOTES.md
+          name: "J.A.R.V.I.S. Plus ${{ github.ref_name }}"
+      - name: Allega l'exe al run (se non è un tag)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis.exe
+          path: dist/Jarvis.exe

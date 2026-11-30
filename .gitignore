@@ -1,12 +1,24 @@
+# segreti e dati personali: non vanno mai su GitHub
 .env
-data/
-logs/
-voices/
-moduli/
-update/
-build/
-dist/
-*.spec
-*.bak
+server_jarvis.txt
+posta_viste.json
+sveglia_voce.txt
+cervello/note.md
+cervello/.indice.json
+voci.json
+# file generati
+cache_voce/
+prova_voci/
+modelli/
+*.log
 __pycache__/
-.bat
+.venv/
+.DS_Store
+layout_finestre.json
+posta_importanti.json
+impostazioni.json
+moduli_utente/
+dist/
+build/
+*.spec
+*.nuovo

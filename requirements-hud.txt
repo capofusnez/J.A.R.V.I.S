@@ -1,0 +1,3 @@
+# Solo per l'HUD del Mac (finestre trasparenti, globo, note)
+PyQt6>=6.5
+pyobjc-framework-Cocoa>=10; sys_platform == "darwin"   # per sapere quale app è in primo piano (finestre che si dissolvono)

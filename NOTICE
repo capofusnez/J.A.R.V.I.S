@@ -1,0 +1,8 @@
+Jarvis Plus è un lavoro derivato da "jarvis-base" (https://github.com/AndreaBuzzatti/jarvis-base),
+distribuito con licenza MIT (vedi LICENSE, copyright "Jarvis Base authors").
+
+Dal progetto di base provengono: la struttura del server e della pagina web, il nucleo animato, la voce con Kokoro,
+l'ascolto con Vosk, il bot Telegram, il controllo della posta, gli appunti con il grafo e l'HUD per Mac.
+Le funzioni aggiunte in Jarvis Plus (cervello a scelta automatica con Ollama, modalità leggera, pulsante MIC/MUTO,
+pagina Impostazioni, gestione modelli, moduli, aggiornamenti da GitHub, pannello elaborazione dati, avvio su
+Windows/Mac/Linux) sono scritte da zero e rilasciate con la stessa licenza MIT.

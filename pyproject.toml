@@ -1,0 +1,13 @@
+[project]
+name = "jarvis-base"
+version = "1.0.0"
+description = "Jarvis 1.0 Base: assistente personale in italiano con voce, pagina web, Telegram e posta, tutto con servizi gratuiti"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "numpy>=1.26",
+    "kokoro-onnx>=0.4",
+    "vosk==0.3.44",
+    "sounddevice>=0.5",
+]

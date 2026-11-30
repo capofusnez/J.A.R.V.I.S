@@ -1,0 +1,14 @@
+# Servizio systemd (Linux) per far partire Jarvis da solo all'accensione. Vedi README, sezione "Avvio automatico".
+[Unit]
+Description=Jarvis 1.0 Base – server
+After=network-online.target
+
+
+[Service]
+WorkingDirectory=%h/jarvis-base
+ExecStart=%h/jarvis-base/.venv/bin/python server.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
