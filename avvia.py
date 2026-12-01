@@ -48,7 +48,7 @@ def main():
     url = f"http://localhost:{server.PORTA}"
     for _ in range(40):                                   # aspetta che il server risponda
         try:
-            urllib.request.urlopen(url + "/api/stato", timeout=1)
+            urllib.request.urlopen(url + "/api/ping", timeout=2)
             break
         except Exception:
             time.sleep(0.3)

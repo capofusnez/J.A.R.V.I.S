@@ -148,6 +148,8 @@ class Gestore(BaseHTTPRequestHandler):
         p = url.path
         if not p.startswith("/api/"):
             return self._file(p)
+        if p == "/api/ping":
+            return self._json({"ok": True})
         if p == "/api/stato":
             return self._json(stato_generale())
         if p == "/api/eventi":
@@ -229,6 +231,7 @@ class Gestore(BaseHTTPRequestHandler):
 
 def avvia():
     threading.Thread(target=voce.precarica, daemon=True).start()
+    threading.Thread(target=ollama_locale.disponibile, daemon=True).start()
     canale_telegram.avvia(lambda t: agente.rispondi(t))
     aggiornamenti.avvia_automatico()
     eventi.registra("sistema", f"Jarvis {versione.VERSIONE} acceso · prestazioni {prestazioni.profilo()['nome']}")

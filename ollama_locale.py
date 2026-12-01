@@ -5,6 +5,7 @@ Se Ollama non è installato o non è acceso tutto risponde "non disponibile" sen
 """
 import json
 import threading
+import time
 import urllib.error
 import urllib.request
 
@@ -31,20 +32,40 @@ def _chiama(percorso, dati=None, attesa=5, metodo=None):
     return urllib.request.urlopen(r, timeout=attesa)
 
 
-def disponibile():
-    try:
-        _chiama("/api/tags", attesa=1.5).read()
-        return True
-    except Exception:
-        return False
+_memoria = {}           # chiave -> (quando, valore): su Windows una porta chiusa impiega secondi a rispondere
+_VALIDITA = 8.0
+
+
+def _memo(chiave, calcola, validita=_VALIDITA):
+    ora = time.time()
+    voce = _memoria.get(chiave)
+    if voce and ora - voce[0] < validita:
+        return voce[1]
+    valore = calcola()
+    _memoria[chiave] = (time.time(), valore)
+    return valore
+
+
+def dimentica():
+    _memoria.clear()
+
+
+def _tags():
+    def leggi():
+        try:
+            r = json.load(_chiama("/api/tags", attesa=2))
+        except Exception:
+            return None
+        return [{"nome": m["name"], "gb": round(m.get("size", 0) / 1024 ** 3, 2)} for m in r.get("models", [])]
+    return _memo("tags", leggi)
 
 
 def installati():
-    try:
-        r = json.load(_chiama("/api/tags", attesa=4))
-    except Exception:
-        return []
-    return [{"nome": m["name"], "gb": round(m.get("size", 0) / 1024 ** 3, 2)} for m in r.get("models", [])]
+    return _tags() or []
+
+
+def disponibile():
+    return _tags() is not None
 
 
 def scegli_modello():
@@ -109,6 +130,7 @@ def scarica(nome):
                 if d.get("total"):
                     s["pct"] = int(100 * d.get("completed", 0) / d["total"])
             s["pct"] = 100
+            dimentica()
             eventi.registra("modello", f"Scaricato {nome}")
         except Exception as e:
             s["errore"] = str(e)[:150]
@@ -131,6 +153,7 @@ def stato_scarichi():
 def cancella(nome):
     try:
         _chiama("/api/delete", {"name": nome}, attesa=15, metodo="DELETE").read()
+        dimentica()
         return True
     except Exception as e:
         eventi.registra("errore", f"Cancellazione {nome}: {str(e)[:80]}")

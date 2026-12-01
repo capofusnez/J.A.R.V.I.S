@@ -55,7 +55,7 @@ jobs:
           $ok = $false
           foreach ($i in 1..60) {
             Start-Sleep 3
-            try { Invoke-WebRequest http://127.0.0.1:8765/api/stato -UseBasicParsing -TimeoutSec 2 | Out-Null; $ok = $true; break } catch {}
+            try { Invoke-WebRequest http://127.0.0.1:8765/api/ping -UseBasicParsing -TimeoutSec 5 | Out-Null; $ok = $true; break } catch {}
             if ($p.HasExited) { break }
           }
           $uscito = $p.HasExited
