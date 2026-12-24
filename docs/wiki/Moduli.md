@@ -1,8 +1,8 @@
 # Moduli
 
-Un modulo è un piccolo programma che insegna una cosa nuova a Jarvis.
+Un modulo è un piccolo programma che insegna una cosa nuova a Ultron.
 
-**Crearne uno:** di' o scrivi «crea un modulo che tira un dado». Jarvis scrive il codice, lo controlla, lo prova in un
+**Crearne uno:** di' o scrivi «crea un modulo che tira un dado». Ultron scrive il codice, lo controlla, lo prova in un
 processo separato e lo mette *in attesa*. Per attivarlo di': «installa dado» (o premi Installa in ⚙ › Moduli).
 
 **A mano:** un file `.py` in `moduli_utente/` con `NOME`, `DESCRIZIONE`, `PAROLE` e una funzione `esegui(testo)`.

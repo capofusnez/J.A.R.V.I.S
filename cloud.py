@@ -31,7 +31,7 @@ def groq(istruzioni, turni, sforzo="low", massimo=800, attesa=20):
             r = _post(URL_GROQ, {"model": modello, "messages": messaggi, "max_completion_tokens": massimo,
                                  "reasoning_effort": sforzo},
                       {"Content-Type": "application/json", "Authorization": "Bearer " + chiave,
-                       "User-Agent": "jarvis-plus"}, attesa)
+                       "User-Agent": "ultron"}, attesa)
             testo = re.sub(r"<think>.*?</think>", "", r["choices"][0]["message"].get("content") or "", flags=re.S).strip()
             if testo:
                 return testo

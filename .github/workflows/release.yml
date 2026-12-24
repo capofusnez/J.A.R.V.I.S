@@ -1,4 +1,4 @@
-# GitHub compila Jarvis.exe su Windows e pubblica la release quando:
+# GitHub compila Ultron.exe (e una copia Jarvis.exe per gli exe vecchi) su Windows e pubblica la release quando:
 #   - cambia il numero in versione.py sul ramo main (nuova versione), oppure
 #   - viene creato un tag (es. v2.0.1), oppure
 #   - lo avvii a mano da Actions.
@@ -43,15 +43,17 @@ jobs:
       - name: Controllo e impronta
         shell: pwsh
         run: |
-          $f = Get-Item dist/Jarvis.exe
-          if ($f.Length -lt 20MB) { throw "Jarvis.exe troppo piccolo" }
+          $f = Get-Item dist/Ultron.exe
+          if ($f.Length -lt 20MB) { throw "Ultron.exe troppo piccolo" }
+          Copy-Item dist/Ultron.exe dist/Jarvis.exe
           $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+          Set-Content -NoNewline -Path dist/Ultron.exe.sha256 -Value $h
           Set-Content -NoNewline -Path dist/Jarvis.exe.sha256 -Value $h
           Write-Host "SHA256 $h"
       - name: Prova di avvio
         shell: pwsh
         run: |
-          $p = Start-Process dist/Jarvis.exe -ArgumentList "--senza-browser","--senza-orecchio" -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          $p = Start-Process dist/Ultron.exe -ArgumentList "--senza-browser","--senza-orecchio" -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
           $ok = $false
           foreach ($i in 1..60) {
             Start-Sleep 3
@@ -64,8 +66,8 @@ jobs:
             $o = ((Get-Content out.txt -Raw -ErrorAction SilentlyContinue) + " || " + (Get-Content err.txt -Raw -ErrorAction SilentlyContinue))
             if ($o.Length -gt 1500) { $o = $o.Substring($o.Length - 1500) }
             $o = $o -replace "`r","" -replace "`n","%0A"
-            Write-Host "::error title=Jarvis.exe non risponde (uscito=$uscito)::$o"
-            throw "Jarvis.exe non risponde dopo l'avvio"
+            Write-Host "::error title=Ultron.exe non risponde (uscito=$uscito)::$o"
+            throw "Ultron.exe non risponde dopo l'avvio"
           }
       - name: Pubblica la release
         if: github.event_name != 'workflow_dispatch'
@@ -74,14 +76,16 @@ jobs:
           tag_name: v${{ steps.ver.outputs.v }}
           target_commitish: ${{ github.sha }}
           files: |
+            dist/Ultron.exe
+            dist/Ultron.exe.sha256
             dist/Jarvis.exe
             dist/Jarvis.exe.sha256
           body_path: RELEASE_NOTES.md
-          name: "J.A.R.V.I.S. Plus ${{ steps.ver.outputs.v }}"
+          name: "Ultron ${{ steps.ver.outputs.v }}"
           make_latest: true
       - name: Allega l'exe al run (se non è un tag)
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: Jarvis.exe
-          path: dist/Jarvis.exe
+          name: Ultron.exe
+          path: dist/Ultron.exe

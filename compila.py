@@ -6,8 +6,9 @@ import sys
 
 NASCOSTI = ["server", "agente", "cloud", "meteo", "voce", "appunti", "posta", "canale_telegram", "orecchio", "eventi",
             "motore", "moduli", "ollama_locale", "prestazioni", "aggiornamenti", "versione", "pc", "impostazioni",
-            "sounddevice", "vosk", "kokoro_onnx", "psutil", "numpy"]
-cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile", "--name", "Jarvis", "--add-data",
+            "sounddevice", "vosk", "kokoro_onnx", "psutil", "numpy", "azioni", "promemoria", "schermo", "impronta",
+            "servizi_google", "PIL", "PIL.ImageGrab"]
+cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile", "--name", "Ultron", "--add-data",
        "web" + (";" if sys.platform == "win32" else ":") + "web"]
 for n in NASCOSTI:
     cmd += ["--hidden-import", n]

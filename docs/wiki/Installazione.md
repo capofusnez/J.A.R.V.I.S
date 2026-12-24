@@ -1,8 +1,8 @@
 # Installazione
 
 ## Windows (consigliato)
-1. Scarica `Jarvis.exe` dalla [pagina delle release](https://github.com/capofusnez/J.A.R.V.I.S/releases/latest).
-2. Mettilo in una cartella tua (es. `C:\Jarvis`): accanto a lui verranno salvati impostazioni, moduli e appunti.
+1. Scarica `Ultron.exe` dalla [pagina delle release](https://github.com/capofusnez/J.A.R.V.I.S/releases/latest).
+2. Mettilo in una cartella tua (es. `C:\Ultron`): accanto a lui verranno salvati impostazioni, moduli e appunti.
 3. Doppio clic. Si apre la pagina nel browser. Se Windows mostra un avviso, scegli *Maggiori informazioni › Esegui comunque*.
 
 ## Dal codice (Windows, Mac, Linux)
@@ -12,7 +12,7 @@
 
 ## Voce e ascolto locali (facoltativo)
 `python scarica_modelli.py` scarica circa 400 MB: la voce Kokoro e il riconoscimento Vosk. Con l'exe metti la cartella
-`modelli/` accanto a `Jarvis.exe`.
+`modelli/` accanto a `Ultron.exe`.
 
 ## Cervello locale (facoltativo)
 Installa [Ollama](https://ollama.com), poi da ⚙ › Modelli locali scarica un modello.

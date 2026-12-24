@@ -12,6 +12,6 @@ Premi **⚙** vicino al campo di scrittura. Le schede:
 | Aggiornamenti | Controllo manuale e interruttore degli aggiornamenti automatici. |
 
 Le chiavi non vengono mai mostrate: la pagina dice solo se sono presenti. Tutto viene salvato in `impostazioni.json`
-accanto al programma. **Le impostazioni si cambiano solo dal computer su cui gira Jarvis**, non da telefono.
+accanto al programma. **Le impostazioni si cambiano solo dal computer su cui gira Ultron**, non da telefono.
 
 Chiavi gratuite: [Groq](https://console.groq.com/keys) · [Gemini](https://aistudio.google.com/apikey).

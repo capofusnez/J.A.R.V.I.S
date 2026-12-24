@@ -1,11 +1,11 @@
-// Jarvis: la pagina. Chat, voce, ascolto con parola di risveglio, MIC/MUTO, pannelli.
+// Ultron: la pagina. Chat, voce, ascolto con parola di risveglio, MIC/MUTO, pannelli.
 const $ = id => document.getElementById(id);
 const ottieni = u => fetch(u).then(r => r.json());
 const invia_ = (u, d) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d || {}) })
   .then(r => r.json()).catch(() => ({}));
 const attendi = ms => new Promise(f => setTimeout(f, ms));
 
-const S = { stato: 'standby', muto: false, orecchio: false, nome: '', titolo: 'signore', avviata: false, modo: 'attesa', voceSistema: false };
+const S = { parola: 'ultron', stato: 'standby', muto: false, orecchio: false, nome: '', titolo: 'signore', avviata: false, modo: 'attesa', voceSistema: false };
 
 function mostraStato(nuovo) {
   S.stato = nuovo;
@@ -111,8 +111,8 @@ function distanza(a, b) {
   return d[a.length][b.length];
 }
 function norm(t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
-function eIlRisveglio(t) { return norm(t).split(' ').some(p => p.length >= 4 && 1 - distanza(p, 'jarvis') / Math.max(p.length, 6) >= .66); }
-const CONGEDO = /(basta cosi|grazie jarvis|a dopo jarvis|puoi andare|torna in standby)/;
+function eIlRisveglio(t) { return norm(t).split(' ').some(p => p.length >= 4 && 1 - distanza(p, S.parola) / Math.max(p.length, 6) >= .66); }
+const CONGEDO = /(basta cosi|grazie (jarvis|ultron)|a dopo (jarvis|ultron)|puoi andare|torna in standby)/;
 
 function fermaAscolto() { if (riconoscitore) { try { riconoscitore.abort(); } catch (_) {} riconoscitore = null; } }
 function attendiRisveglio() {
@@ -178,7 +178,7 @@ function rigaEvento(e) { const d = document.createElement('div'); d.className = 
 async function sonda() {
   try {
     const d = await ottieni('/api/eventi?dopo=' + ultimoEvento);
-    for (const e of d.eventi) { ultimoEvento = Math.max(ultimoEvento, e.id); $('console').append(rigaEvento(e)); }
+    for (const e of d.eventi) { ultimoEvento = Math.max(ultimoEvento, e.id); $('console').append(rigaEvento(e)); if (e.tipo === 'promemoria' && S.avviata && !S.muto) { aggiungi('jarvis', 'Promemoria: ' + e.testo); parla('Promemoria, ' + S.titolo + ': ' + e.testo + '.'); } }
     while ($('console').children.length > 14) $('console').firstChild.remove();
     motore = d.motore; testoMotore();
     if (d.muto !== S.muto) impostaMuto(d.muto, true);
@@ -188,7 +188,7 @@ setInterval(sonda, 1200);
 async function aggiornaServizi() {
   try {
     const s = await ottieni('/api/stato');
-    S.nome = s.nome; S.titolo = s.titolo; S.orecchio = !!s.orecchio; aggiornaOra();
+    S.nome = s.nome; S.titolo = s.titolo; S.parola = s.parola || 'ultron'; S.orecchio = !!s.orecchio; aggiornaOra();
     $('servizi').replaceChildren(...s.servizi.map(v => { const r = document.createElement('div'); r.className = 'riga';
       const p = document.createElement('i'); p.className = 'p' + (v.ok ? ' ok' : ''); const n = document.createElement('span'); n.textContent = v.nome;
       const nota = document.createElement('span'); nota.className = 'n'; nota.textContent = v.nota || (v.ok ? 'attivo' : 'fermo'); r.append(p, n, nota); return r; }));
@@ -226,7 +226,7 @@ function testoMotore() {
     legame(nodi.cloud, nodi.jarvis, cl && m.pensa, t); legame(nodi.jarvis, nodi.locale, lo && m.pensa, t);
     nodo(nodi.cloud, 22, 'CLOUD', cl ? m.nome : (m.cloud_chiavi || []).join('+') || 'nessuna chiave', cl, m.pensa && cl ? p : 0);
     nodo(nodi.locale, 22, 'LOCALE', lo ? (m.modello || 'Ollama') : (m.locale_modello || 'non attivo'), lo, m.pensa && lo ? p : 0);
-    nodo(nodi.jarvis, 28, 'JARVIS', m.pensa ? 'ragiona…' : '', m.pensa, m.pensa ? p : 0);
+    nodo(nodi.jarvis, 28, 'ULTRON', m.pensa ? 'ragiona…' : '', m.pensa, m.pensa ? p : 0);
   }, 90);
 })();
 

@@ -1,8 +1,8 @@
-"""Impostazioni di Jarvis: un solo file, impostazioni.json, che si modifica dalla pagina (ingranaggio).
+"""Impostazioni di Ultron: un solo file, impostazioni.json, che si modifica dalla pagina (ingranaggio).
 
 Chi preferisce può mettere le stesse chiavi in un file .env accanto al programma (NOME=Mario): vale come valore di
 partenza, e quello che si salva dalla pagina ha la precedenza. Anche le variabili d'ambiente con lo stesso nome valgono.
-Senza nessuna chiave Jarvis parte lo stesso e usa il cervello locale (Ollama).
+Senza nessuna chiave Ultron parte lo stesso e usa il cervello locale (Ollama).
 """
 import json
 import os
@@ -21,8 +21,9 @@ MODIFICABILI = (
     "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
     "GMAIL_INDIRIZZO", "GMAIL_PASSWORD_APP",
     "VOCE_LOCALE", "JARVIS_HOST", "JARVIS_PORTA", "AGGIORNAMENTI_AUTO",
+    "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "PAROLA_RISVEGLIO", "VOCE_SOLO_MIA", "SOGLIA_VOCE",
 )
-SEGRETE = ("GROQ_API_KEY", "GEMINI_API_KEY", "TAVILY_API_KEY", "TELEGRAM_BOT_TOKEN", "GMAIL_PASSWORD_APP")
+SEGRETE = ("GROQ_API_KEY", "GEMINI_API_KEY", "TAVILY_API_KEY", "TELEGRAM_BOT_TOKEN", "GMAIL_PASSWORD_APP", "GOOGLE_CLIENT_SECRET")
 _lucchetto = threading.Lock()
 
 

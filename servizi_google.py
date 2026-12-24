@@ -2,8 +2,8 @@
 
 L'utente inserisce il proprio «ID client» (creato su console.cloud.google.com, tipo «App desktop»), spunta i permessi che
 vuole concedere e preme «Collega»: si apre la pagina di Google dove approva. Se la pagina si apre sul computer su cui
-gira Jarvis il collegamento si completa da solo; se l'approvazione avviene dal telefono basta incollare nella pagina
-l'indirizzo su cui Google rimanda (anche se mostra un errore) e Jarvis ne ricava il codice.
+gira Ultron il collegamento si completa da solo; se l'approvazione avviene dal telefono basta incollare nella pagina
+l'indirizzo su cui Google rimanda (anche se mostra un errore) e Ultron ne ricava il codice.
 
 Il token resta nel file google_token.json accanto al programma. Si può scollegare in qualsiasi momento, e i permessi
 si possono cambiare ricollegando. Solo libreria standard.

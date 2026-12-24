@@ -1,7 +1,8 @@
-# Il minimo per far partire Jarvis: pagina, cervello cloud/locale, moduli e aggiornamenti non richiedono altro.
+# Il minimo per far partire Ultron: pagina, cervello cloud/locale, moduli e aggiornamenti non richiedono altro.
 # I pacchetti qui sotto aggiungono voce locale, ascolto col microfono e lettura delle prestazioni del PC.
 numpy>=1.26
 psutil>=5.9
 kokoro-onnx>=0.4
 vosk==0.3.44
 sounddevice>=0.5
+Pillow>=10.0

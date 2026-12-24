@@ -1,4 +1,4 @@
-"""Moduli: piccoli programmi che insegnano nuove abilità a Jarvis.
+"""Moduli: piccoli programmi che insegnano nuove abilità a Ultron.
 
 Un modulo è un file .py in moduli_utente/ con:
     NOME = "dado"                         # nome breve
@@ -6,7 +6,7 @@ Un modulo è un file .py in moduli_utente/ con:
     PAROLE = ("tira un dado", "lancia il dado")   # frasi che lo attivano
     def esegui(testo): return "È uscito 4."       # ritorna la risposta parlata
 
-Si possono scrivere a mano oppure farli creare a Jarvis ("Crea un modulo che ..."): il codice generato viene
+Si possono scrivere a mano oppure farli creare a Ultron ("Crea un modulo che ..."): il codice generato viene
 controllato (solo librerie sicure, niente accesso ai file o al sistema), provato in un processo separato e messo
 "in attesa". Si attiva solo quando l'utente conferma (parola "installa" o il pulsante nella pagina).
 """

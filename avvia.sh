@@ -1,5 +1,5 @@
 #!/bin/bash
-# Accende Jarvis su Mac e Linux (server, pagina, orecchio, Telegram e posta se configurati). Ctrl+C per spegnere.
+# Accende Ultron su Mac e Linux (server, pagina, orecchio, Telegram e posta se configurati). Ctrl+C per spegnere.
 cd "$(dirname "$0")"
 PY=${PYTHON:-python3}
 if [ ! -x .venv/bin/python ]; then

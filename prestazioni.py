@@ -1,4 +1,4 @@
-"""Prestazioni: Jarvis si adatta al computer su cui gira.
+"""Prestazioni: Ultron si adatta al computer su cui gira.
 
 Tre modi (impostazione PRESTAZIONI): "auto" (default), "leggera", "normale".
 In "leggera" tutto è più piccolo: contesto corto, risposte brevi, poca cronologia, un core lasciato al sistema.

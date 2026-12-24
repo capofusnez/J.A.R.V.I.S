@@ -64,3 +64,5 @@ button:hover{border-color:var(--c1)}
   header,.chat{grid-column:1;min-width:0}button{padding:8px 9px}.mic{min-width:60px}.chat{grid-row:3}.colonna{display:none}
   #storico{max-height:22vh}
 }
+#impCorpo input[type=checkbox]{width:auto}#impCorpo input[type=range]{padding:0}
+#impCorpo .r label{flex:1;margin:0}

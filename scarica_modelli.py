@@ -1,5 +1,5 @@
 """Scarica i modelli gratuiti che girano sul computer (circa 400 MB). Funziona ovunque: python scarica_modelli.py
-  - Kokoro (voce di Jarvis)         -> modelli/kokoro-v1.0.onnx, modelli/voices-v1.0.bin
+  - Kokoro (voce di Ultron)         -> modelli/kokoro-v1.0.onnx, modelli/voices-v1.0.bin
   - Vosk italiano (parola di risveglio) -> modelli/vosk-it
 """
 import shutil

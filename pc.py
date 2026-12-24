@@ -27,7 +27,7 @@ def imposta_locale(si):
 
 def esegui(messaggio):
     """Ritorna una risposta se il messaggio è un comando 'apri ...', altrimenti None."""
-    m = re.match(r"^\s*(?:jarvis[, ]+)?(?:apri|avvia|lancia)\s+(?:il |la |lo |l')?(.+?)[.!?]*\s*$", messaggio.lower())
+    m = re.match(r"^\s*(?:jarvis[, ]+|ultron[, ]+)?(?:apri|avvia|lancia)\s+(?:il |la |lo |l')?(.+?)[.!?]*\s*$", messaggio.lower())
     if not m:
         return None
     cosa = m.group(1).strip()

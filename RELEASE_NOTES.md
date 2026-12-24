@@ -1,13 +1,12 @@
-# J.A.R.V.I.S. Plus 2.1.0
+# Ultron 2.2.0
 
-Riscritto da zero.
+Nuovo nome (era Jarvis) e tante novità.
 
-- **Cervello a scelta automatica**: cloud (Groq, Gemini) e locale (Ollama), con ripiego dall'uno all'altro; posta e appunti prima in locale.
-- **Funziona anche senza chiavi**, solo con Ollama.
-- **Modalità leggera** automatica per PC datati: meno memoria, risposte più brevi, modello locale più piccolo.
-- **MIC / MUTO**: un solo pulsante; in MUTO l'audio non viene analizzato.
-- **Pagina Impostazioni** con modelli locali (peso, download, annulla), voce, moduli e aggiornamenti.
-- **Mappa del motore** e **pannello Elaborazione dati** in tempo reale.
-- **Moduli** creati dal cervello, controllati e attivati solo con conferma.
-- **Comandi del PC** su Windows, Mac e Linux.
-- **Aggiornamenti automatici** da GitHub, senza toccare i tuoi dati.
+- **Faccia fluttuante di cifre 0 e 1** al posto del reattore: ammicca, ascolta, ragiona e **parla muovendo la bocca** (labiale leggibile, sincronizzato con l'audio).
+- **Google a scelta da schermo**: ⚙ › Google, spunti i permessi (Calendario, Gmail in sola lettura) e colleghi; scollegabile.
+- **Calendario e Gmail**: «che impegni ho domani?», «aggiungi in calendario…» (con conferma), posta recente.
+- **Conferma sulle azioni rischiose**: spegnere, riavviare, sospendere, scrivere in calendario, mandare lo schermo al cloud.
+- **Riconoscimento della tua voce** (facoltativo): risponde solo a te.
+- **Promemoria a voce**, **controllo di musica e volume**, **lettura dello schermo**.
+- **Parola di risveglio a scelta**: Ultron o Jarvis.
+- La release contiene `Ultron.exe` e una copia `Jarvis.exe`, così anche le installazioni vecchie si aggiornano da sole.

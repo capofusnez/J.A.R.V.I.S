@@ -1,4 +1,4 @@
-"""Gli appunti di Jarvis: un file JSON accanto al programma, con ricerca per parole (nessun servizio esterno).
+"""Gli appunti di Ultron: un file JSON accanto al programma, con ricerca per parole (nessun servizio esterno).
 
 Si scrive con «appunta: …» e si interroga con «cosa ho scritto su …». Le parole comuni e le desinenze vengono ignorate
 confrontando le prime lettere, così «latte» trova anche «latticini».
@@ -16,7 +16,7 @@ _lucchetto = threading.Lock()
 VUOTE = set("""il lo la i gli le un uno una di a da in con su per tra fra e o ma che chi cui non mi ti ci vi si
 sono è ho hai ha abbiamo hanno del dello della dei degli delle al allo alla ai agli alle dal dallo dalla nel nello nella
 sul sulla cosa cose come quando dove quale quali questo questa quello quella mio mia miei mie tuo tua suo sua cosa
-ricordi sai avevo scritto appunti note nei nelle mie miei jarvis""".split())
+ricordi sai avevo scritto appunti note nei nelle mie miei jarvis ultron""".split())
 
 
 def _parole(testo):

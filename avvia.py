@@ -1,4 +1,4 @@
-"""Accende Jarvis su Windows, Mac e Linux (anche dall'eseguibile compilato).
+"""Accende Ultron su Windows, Mac e Linux (anche dall'eseguibile compilato).
 
     python avvia.py              server + pagina nel browser + orecchio col microfono (se i modelli ci sono)
     python avvia.py --senza-orecchio   solo server e pagina (utile sui PC più vecchi o senza microfono)
@@ -56,7 +56,7 @@ def main():
         figli.append(_figlio("--orecchio"))
     if "--senza-browser" not in sys.argv:
         webbrowser.open(url)
-    print(f"Jarvis acceso su {url}  (chiudi questa finestra per spegnerlo)", flush=True)
+    print(f"Ultron acceso su {url}  (chiudi questa finestra per spegnerlo)", flush=True)
     try:
         while True:
             time.sleep(3600)

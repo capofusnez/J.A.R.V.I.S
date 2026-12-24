@@ -1,7 +1,7 @@
 """Azioni sul computer con conferma e controllo dei media.
 
 Le azioni «rischiose» (spegnere, riavviare, sospendere, mandare lo schermo a un servizio in cloud, scrivere sul calendario)
-non partono mai da sole: Jarvis chiede «Confermi?» e agisce solo se la risposta successiva è un sì. Una frase diversa,
+non partono mai da sole: Ultron chiede «Confermi?» e agisce solo se la risposta successiva è un sì. Una frase diversa,
 un no o 60 secondi di silenzio annullano. I comandi del computer funzionano solo se la richiesta arriva dal computer stesso.
 """
 import ctypes

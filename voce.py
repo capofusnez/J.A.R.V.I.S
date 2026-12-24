@@ -1,4 +1,4 @@
-"""La voce di Jarvis: prima Kokoro in locale (gratuito, offline), altrimenti la voce di Gemini.
+"""La voce di Ultron: prima Kokoro in locale (gratuito, offline), altrimenti la voce di Gemini.
 
 wav(testo) ritorna i byte di un file WAV; i file già generati restano in cache_voce/ per non rifarli.
 """

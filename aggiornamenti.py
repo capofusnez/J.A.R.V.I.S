@@ -1,6 +1,6 @@
 """Aggiornamenti da GitHub Releases.
 
-- Se Jarvis gira come programma compilato (.exe su Windows, binario su Mac/Linux): scarica l'asset della release
+- Se Ultron gira come programma compilato (.exe su Windows, binario su Mac/Linux): scarica l'asset della release
   adatto al sistema e lo sostituisce al riavvio.
 - Se gira dal codice: scarica il pacchetto della release e sovrascrive solo i file del programma; impostazioni, chiavi,
   moduli creati, modelli e appunti non si toccano mai.
@@ -38,7 +38,7 @@ def _numeri(v):
 
 
 def _get(url, attesa=15):
-    r = urllib.request.Request(url, headers={"User-Agent": "jarvis-plus", "Accept": "application/vnd.github+json"})
+    r = urllib.request.Request(url, headers={"User-Agent": "ultron", "Accept": "application/vnd.github+json"})
     return urllib.request.urlopen(r, timeout=attesa)
 
 
@@ -60,11 +60,10 @@ def controlla():
 def _asset_adatto(rel):
     s = platform.system().lower()
     chiavi = {"windows": (".exe",), "darwin": ("mac", "macos", "darwin"), "linux": ("linux",)}.get(s, ())
-    for a in rel.get("assets", []):
-        n = a["name"].lower()
-        if any(k in n for k in chiavi) and not n.endswith((".sha256", ".txt", ".md")):
-            return a
-    return None
+    adatti = [a for a in rel.get("assets", []) if any(k in a["name"].lower() for k in chiavi)
+              and not a["name"].lower().endswith((".sha256", ".txt", ".md"))]
+    mio = Path(sys.executable).name.lower() if CONGELATO else ""
+    return next((a for a in adatti if a["name"].lower() == mio), adatti[0] if adatti else None)
 
 
 def _scarica(url, atteso=None):
@@ -88,7 +87,7 @@ def installa():
             if not a:
                 return False, "nella release non c'è un file per questo sistema", False
             atteso = a.get("digest")
-            if not atteso:                                   # file Jarvis.exe.sha256 accanto all'exe
+            if not atteso:                                   # file Ultron.exe.sha256 accanto all'exe
                 for x in rel.get("assets", []):
                     if x["name"] == a["name"] + ".sha256":
                         atteso = _get(x["browser_download_url"]).read().decode().strip().split()[0]
@@ -101,7 +100,7 @@ def installa():
         dati = _scarica(rel["zipball_url"])
         n = _sovrascrivi(dati)
         eventi.registra("sistema", f"Aggiornamento a {info['ultima']}: {n} file")
-        return True, f"Aggiornato alla {info['ultima']} ({n} file). Riavvia Jarvis per usarla.", True
+        return True, f"Aggiornato alla {info['ultima']} ({n} file). Riavvia Ultron per usarla.", True
     except Exception as e:
         return False, "aggiornamento non riuscito: " + str(e)[:100], False
 

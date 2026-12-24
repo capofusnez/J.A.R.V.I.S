@@ -1,8 +1,9 @@
-"""L'orecchio di Jarvis: ascolta il microfono con Vosk (offline) e attende la parola di risveglio.
+"""L'orecchio di Ultron: ascolta il microfono con Vosk (offline) e attende la parola di risveglio.
 
 Funziona come processo separato (avvia.py --orecchio) e parla con il server via HTTP. Rispetta il pulsante MUTO:
 da muto non analizza l'audio. Serve il modello italiano in modelli/vosk-it (python scarica_modelli.py).
 """
+import collections
 import difflib
 import json
 import os
@@ -23,8 +24,9 @@ from impostazioni import CARTELLA, PORTA, env, nome_utente, titolo
 SERVER = os.environ.get("JARVIS_SERVER", f"http://127.0.0.1:{PORTA}").rstrip("/")
 MODELLO = CARTELLA / "modelli" / "vosk-it"
 HZ = 16000
-PAROLE_DI_RISVEGLIO = ("jarvis", "giarvis", "ehi jarvis", "ciao jarvis", "svegliati jarvis", "sei sveglio", "[unk]")
-CONGEDO = re.compile(r"\b(basta così|basta cosi|grazie jarvis|a dopo jarvis|puoi andare|torna in standby)\b")
+VARIANTI = {"ultron": ("ultron", "ultro", "ultrone", "ultra on", "altron", "oltron", "ultra"),
+            "jarvis": ("jarvis", "giarvis", "iarvis", "sei sveglio")}
+CONGEDO = re.compile(r"\b(basta così|basta cosi|grazie (?:jarvis|ultron)|a dopo (?:jarvis|ultron)|puoi andare|torna in standby)\b")
 SILENZI_MASSIMI = 2
 ATTESA_COMANDO = 8.0
 tace = threading.Event()          # acceso: smette di parlare subito
@@ -39,10 +41,17 @@ def normalizza(t):
     return re.sub(r"[^a-z0-9 ]", " ", "".join(c for c in t if unicodedata.category(c) != "Mn"))
 
 
-def e_il_risveglio(testo):
-    """True se tra le parole sentite ce n'è una molto simile a «jarvis» (il riconoscitore la storpia spesso)."""
-    for parola in normalizza(testo).split():
-        if len(parola) >= 4 and difflib.SequenceMatcher(None, parola, "jarvis").ratio() >= 0.72:
+def parole_di_risveglio(parola):
+    base = normalizza(parola).strip() or "ultron"
+    varianti = list(VARIANTI.get(base, (base,)))
+    return tuple(varianti + ["ehi " + base, "ciao " + base, "[unk]"])
+
+
+def e_il_risveglio(testo, parola="ultron"):
+    """True se tra le parole sentite ce n'è una molto simile alla parola di risveglio (il riconoscitore la storpia spesso)."""
+    base = normalizza(parola).strip() or "ultron"
+    for p in normalizza(testo).split():
+        if len(p) >= 4 and difflib.SequenceMatcher(None, p, base).ratio() >= 0.72:
             return True
     return False
 
@@ -62,12 +71,12 @@ def segnala(stato):
         pass
 
 
-def e_muto():
-    """Dice al server «sono vivo» e legge dal pulsante MUTO se deve restare a riposo."""
+def info_server():
+    """Dice al server «sono vivo» e legge: pulsante MUTO, registrazione della voce, parola di risveglio, voce solo mia."""
     try:
-        return bool(json.loads(chiedi("/api/orecchio", {}, 2)).get("muto"))
+        return json.loads(chiedi("/api/orecchio", {}, 2))
     except Exception:
-        return False
+        return {}
 
 
 # --------------------------------------------------------------------------------------------- l'audio ---
@@ -139,22 +148,45 @@ def main():
         log("manca il modello italiano:", MODELLO, "(python scarica_modelli.py)")
         return 1
     modello = Model(str(MODELLO))
-    breve = KaldiRecognizer(modello, HZ, json.dumps(list(PAROLE_DI_RISVEGLIO)))   # poche parole: leggero
+    stato = {"muto": False, "t": 0.0, "parola": "ultron", "registra": False, "solo_mia": False}
+    brevi = {}
+
+    def riconoscitore_breve():
+        """Il riconoscitore a poche parole per la parola di risveglio corrente (si ricrea se cambia dalle Impostazioni)."""
+        if stato["parola"] not in brevi:
+            brevi.clear()
+            brevi[stato["parola"]] = KaldiRecognizer(modello, HZ, json.dumps(list(parole_di_risveglio(stato["parola"]))))
+        return brevi[stato["parola"]]
+
     libero = KaldiRecognizer(modello, HZ)                                          # frase completa
     blocchi = queue.Queue()
-    stato = {"muto": False, "t": 0.0}
+    recenti = collections.deque(maxlen=12)            # gli ultimi 3 secondi di audio, per l'impronta vocale
 
-    def monitor():                                    # legge il pulsante MUTO senza fermare l'audio
+    def monitor():                                    # legge MUTO e le altre richieste senza fermare l'audio
         while True:
-            stato["muto"] = e_muto()
+            i = info_server()
+            stato["muto"] = bool(i.get("muto"))
+            stato["registra"] = bool(i.get("registra"))
+            stato["solo_mia"] = bool(i.get("solo_mia"))
+            stato["parola"] = (i.get("parola") or stato["parola"]).strip().lower()
             time.sleep(0.7)
 
     threading.Thread(target=monitor, daemon=True).start()
 
+    def e_proprietario(pcm):
+        try:
+            import impronta
+            ok, d = impronta.e_il_proprietario(pcm)
+            log("impronta vocale: distanza %.1f -> %s" % (d, "ok" if ok else "altra voce"))
+            return ok
+        except Exception as e:
+            log("impronta vocale non disponibile:", str(e)[:60])
+            return True
+
     def scarta():
         while not blocchi.empty():
             blocchi.get_nowait()
-        breve.Reset()
+        riconoscitore_breve().Reset()
         libero.Reset()
 
     def ascolta_comando():
@@ -162,14 +194,19 @@ def main():
         scarta()
         segnala("ascolto")
         inizio, ultimo_suono = time.time(), time.time()
+        audio = bytearray()
         while time.time() - inizio < 25 and not stato["muto"]:
             try:
                 dati = blocchi.get(timeout=0.5)
             except queue.Empty:
                 continue
+            audio += dati
             if libero.AcceptWaveform(dati):
                 t = json.loads(libero.Result()).get("text", "").strip()
                 if t:
+                    if stato["solo_mia"] and not e_proprietario(bytes(audio[-HZ * 2 * 8:])):
+                        log("voce non riconosciuta: ignoro «%s»" % t[:40])
+                        return ""
                     return t
                 if time.time() - ultimo_suono > ATTESA_COMANDO:
                     break
@@ -207,6 +244,7 @@ def main():
     def ricevi(dati, frames, tempo, stato_audio):
         blocchi.put(bytes(dati))
 
+    registrazione = bytearray()
     with sd.RawInputStream(samplerate=HZ, blocksize=4000, dtype="int16", channels=1, callback=ricevi):
         log("in ascolto della parola di risveglio")
         while True:
@@ -218,12 +256,34 @@ def main():
             if stato["muto"]:                         # MUTO: nessuna analisi, quindi nessun consumo
                 scarta()
                 continue
+            if stato["registra"]:                     # registrazione dell'impronta vocale: si accumula l'audio
+                registrazione += dati
+                continue
+            if registrazione:
+                pronta, registrazione = bytes(registrazione), bytearray()
+                try:
+                    import impronta
+                    ref = impronta.registra(pronta)
+                except Exception as e:
+                    log("registrazione voce non riuscita:", str(e)[:80])
+                    ref = None
+                try:
+                    chiedi("/api/impronta/firma", {"impronta": ref}, 10)
+                except Exception:
+                    pass
+                continue
+            breve = riconoscitore_breve()
+            recenti.append(bytes(dati))
             testo = ""
             if breve.AcceptWaveform(dati):
                 testo = json.loads(breve.Result()).get("text", "")
             else:
                 testo = json.loads(breve.PartialResult()).get("partial", "")
-            if testo and e_il_risveglio(testo):
+            if testo and e_il_risveglio(testo, stato["parola"]):
+                if stato["solo_mia"] and not e_proprietario(b"".join(recenti)):
+                    log("risveglio da un'altra voce: ignoro")
+                    breve.Reset()
+                    continue
                 log("risveglio:", testo)
                 breve.Reset()
                 saluto = "Sono qui, %s. Dimmi." % (nome_utente() or titolo())

@@ -1,4 +1,4 @@
-"""Il server di Jarvis: serve la pagina web e le API JSON. Solo libreria standard.
+"""Il server di Ultron: serve la pagina web e le API JSON. Solo libreria standard.
 
 Si avvia con avvia.py (o `python server.py`). Le operazioni di gestione (impostazioni, modelli, moduli, aggiornamenti)
 sono accettate solo dal computer stesso; chat e voce anche dai dispositivi di casa se JARVIS_HOST lo permette.
@@ -22,6 +22,9 @@ import meteo
 import moduli
 import motore
 import ollama_locale
+import impronta
+import promemoria
+import servizi_google
 import prestazioni
 import versione
 import voce
@@ -54,6 +57,16 @@ def imposta_muto(valore):
         imposta_interazione("riposo")
 
 
+REGISTRAZIONE_SEC = 16
+registrazione = {"attiva": False, "fine": 0.0, "esito": "", "annullata": False}      # la registrazione della voce la fa l'orecchio
+
+
+def stato_impronta():
+    attiva = registrazione["attiva"] and time.time() < registrazione["fine"]
+    return {"registrata": impronta.registrata(), "registrando": attiva, "restano": max(0, int(registrazione["fine"] - time.time())) if attiva else 0,
+            "esito": registrazione["esito"], "orecchio": time.time() - orecchio["visto"] < 5}
+
+
 def stato_generale():
     return {
         "versione": versione.VERSIONE, "muto": muto["attivo"], "interazione": interazione(),
@@ -63,9 +76,11 @@ def stato_generale():
             {"nome": "Cloud", "ok": bool(cloud.ha_chiavi()), "nota": ", ".join(cloud.ha_chiavi()) or "nessuna chiave"},
             {"nome": "Locale", "ok": ollama_locale.disponibile(), "nota": ollama_locale.scegli_modello() or "Ollama spento"},
             {"nome": "Telegram", "ok": canale_telegram.configurato(), "nota": "" if canale_telegram.configurato() else "non configurato"},
+            {"nome": "Google", "ok": servizi_google.collegato(), "nota": ", ".join(servizi_google.permessi_attivi()) or ("da collegare" if servizi_google.configurato() else "non collegato")},
         ],
         "appunti_usati": agente.ultimo_uso["appunti"],
         "nome": impostazioni.nome_utente(), "titolo": impostazioni.titolo(),
+        "parola": (impostazioni.env.get("PAROLA_RISVEGLIO") or "ultron").strip().lower(),
     }
 
 
@@ -110,6 +125,26 @@ def gestione(percorso, d):
             return moduli.crea(str(d.get("descrizione", ""))[:400],
                                lambda sis, ric: agente.pensa(turni=[{"ruolo": "user", "testo": ric}], sistema=sis,
                                                              massimo=900, attesa=60))
+    if percorso == "/api/google":
+        try:
+            if azione == "collega":
+                return {"ok": True, "url": servizi_google.inizia([str(p) for p in d.get("permessi", [])])}
+            if azione == "codice":
+                return {"ok": True, "messaggio": servizi_google.completa(str(d.get("valore", "")))}
+            if azione == "scollega":
+                servizi_google.scollega()
+                return {"ok": True}
+        except Exception as e:
+            return {"ok": False, "errore": str(e)[:200]}
+    if percorso == "/api/impronta":
+        if azione == "registra":
+            registrazione.update(attiva=True, fine=time.time() + REGISTRAZIONE_SEC, esito="", annullata=False)
+            return {"ok": True}
+        if azione == "annulla":
+            registrazione.update(attiva=False, esito="", annullata=True)
+        if azione == "cancella":
+            impronta.cancella()
+        return {"ok": True}
     if percorso == "/api/aggiornamenti" and azione == "installa":
         ok, messaggio, riavvio = aggiornamenti.installa()
         if riavvio and aggiornamenti.CONGELATO:
@@ -177,6 +212,27 @@ class Gestore(BaseHTTPRequestHandler):
         if p == "/api/impostazioni":
             return self._json({"valori": impostazioni.per_la_pagina(), "voci": list(voce.VOCI), "voce": voce.scelta(),
                                "versione": versione.VERSIONE, "modificabile": self._dal_computer()})
+        if p == "/api/google":
+            return self._json(servizi_google.stato())
+        if p == "/api/google/ritorno":
+            if not self._dal_computer():
+                self.send_response(403)
+                self.end_headers()
+                return
+            try:
+                esito = servizi_google.completa(self.path)
+            except Exception as e:
+                esito = "Collegamento non riuscito: " + str(e)[:120]
+            corpo = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><body style='font:18px sans-serif;"
+                     "background:#050b14;color:#d3e8ff;text-align:center;padding:3em'><h2>" + esito.replace("<", "&lt;") + "</h2>"
+                     "<p>Puoi chiudere questa scheda e tornare a Ultron.</p>").encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(corpo)
+            return
+        if p == "/api/impronta":
+            return self._json(stato_impronta())
         if p == "/api/modelli":
             return self._json(dati_modelli())
         if p == "/api/moduli":
@@ -194,9 +250,22 @@ class Gestore(BaseHTTPRequestHandler):
         except ValueError:
             return self._json({"errore": "richiesta non valida"}, 400)
         p = self.path
-        if p in ("/api/impostazioni", "/api/modelli", "/api/moduli", "/api/aggiornamenti"):
+        if p == "/api/impronta/firma":                # l'orecchio (stesso computer) consegna la registrazione già calcolata
             if not self._dal_computer():
-                return self._json({"errore": "Questa operazione si fa solo dal computer su cui gira Jarvis."}, 403)
+                return self._json({"errore": "no"}, 403)
+            ref = d.get("impronta")
+            if registrazione.get("annullata"):
+                return self._json({"ok": True})
+            if isinstance(ref, dict) and {"media", "std", "rif"} <= set(ref):
+                impronta.salva(ref)
+                registrazione.update(attiva=False, esito="Voce registrata.")
+                eventi.registra("sistema", "Impronta vocale registrata")
+            else:
+                registrazione.update(attiva=False, esito="Non ho sentito abbastanza voce: riprova parlando con continuità.")
+            return self._json({"ok": True})
+        if p in ("/api/impostazioni", "/api/modelli", "/api/moduli", "/api/aggiornamenti", "/api/google", "/api/impronta"):
+            if not self._dal_computer():
+                return self._json({"errore": "Questa operazione si fa solo dal computer su cui gira Ultron."}, 403)
             return self._json(gestione(p, d))
         if p == "/api/chat":
             imposta_interazione("elabora")
@@ -207,7 +276,9 @@ class Gestore(BaseHTTPRequestHandler):
             return self._json({"risposta": testo, "pezzi": voce.a_pezzi(testo), "appunti": agente.ultimo_uso["appunti"]})
         if p == "/api/orecchio":
             orecchio["visto"] = time.time()
-            return self._json({"muto": muto["attivo"]})
+            return self._json({"muto": muto["attivo"], "registra": registrazione["attiva"] and time.time() < registrazione["fine"],
+                               "parola": (impostazioni.env.get("PAROLA_RISVEGLIO") or "ultron").strip().lower(),
+                               "solo_mia": impostazioni.env.get("VOCE_SOLO_MIA") == "1" and impronta.registrata()})
         if p == "/api/muto":
             imposta_muto(d.get("muto", not muto["attivo"]))
             return self._json({"muto": muto["attivo"]})
@@ -234,8 +305,9 @@ def avvia():
     threading.Thread(target=ollama_locale.disponibile, daemon=True).start()
     canale_telegram.avvia(lambda t: agente.rispondi(t))
     aggiornamenti.avvia_automatico()
-    eventi.registra("sistema", f"Jarvis {versione.VERSIONE} acceso · prestazioni {prestazioni.profilo()['nome']}")
-    print(f"Jarvis è pronto su http://localhost:{PORTA}" + (" (aperto alla rete di casa)" if HOST != "127.0.0.1" else ""), flush=True)
+    promemoria.avvia()
+    eventi.registra("sistema", f"Ultron {versione.VERSIONE} acceso · prestazioni {prestazioni.profilo()['nome']}")
+    print(f"Ultron è pronto su http://localhost:{PORTA}" + (" (aperto alla rete di casa)" if HOST != "127.0.0.1" else ""), flush=True)
     ThreadingHTTPServer((HOST, PORTA), Gestore).serve_forever()
 
 

@@ -1,4 +1,4 @@
-"""Telegram: Jarvis risponde ai messaggi del tuo bot e può inviarti testi (long polling, nessun server pubblico)."""
+"""Telegram: Ultron risponde ai messaggi del tuo bot e può inviarti testi (long polling, nessun server pubblico)."""
 import json
 import threading
 import time
