@@ -55,11 +55,12 @@ async function scaricaPezzo(t) {
   if (!r.ok) throw new Error('voce non disponibile');
   return URL.createObjectURL(await r.blob());
 }
-function suonaUrl(url) {
+function suonaUrl(url, testo) {
   return new Promise(fine => {
     const a = new Audio(url); audioCorrente = a; a.playbackRate = 1.05;
-    const t = setInterval(() => Scena.livello(.4 + Math.random() * .6), 90);
-    const chiudi = () => { clearInterval(t); URL.revokeObjectURL(url); fine(); };
+    const stima = Math.max(.5, (testo || '').length * .062);
+    Scena.labbra(testo || '', () => (isFinite(a.duration) && a.duration > 0 ? a.currentTime / a.duration : a.currentTime / stima));
+    const chiudi = () => { Scena.fineLabbra(); URL.revokeObjectURL(url); fine(); };
     a.onended = chiudi; a.onerror = chiudi; a.play().catch(chiudi);
   });
 }
@@ -67,7 +68,10 @@ function parlaSistema(t) {
   return new Promise(fine => {
     if (!window.speechSynthesis) return fine();
     const u = new SpeechSynthesisUtterance(t); u.lang = 'it-IT'; u.rate = 1.05;
-    u.onend = u.onerror = () => fine(); speechSynthesis.speak(u);
+    const inizio = performance.now(), stima = Math.max(500, t.length * 65), sicuro = { c: 0 };
+    u.onboundary = e => { if (e.charIndex) sicuro.c = e.charIndex; };
+    Scena.labbra(t, () => Math.max(sicuro.c / t.length, Math.min(.98, (performance.now() - inizio) / stima)));
+    u.onend = u.onerror = () => { Scena.fineLabbra(); fine(); }; speechSynthesis.speak(u);
   });
 }
 async function parla(testo, pezzi) {
@@ -77,9 +81,9 @@ async function parla(testo, pezzi) {
   for (let i = 0; i < pezzi.length && mio === turnoVoce; i++) {
     const url = await prossimo;
     prossimo = (i + 1 < pezzi.length && !S.voceSistema) ? scaricaPezzo(pezzi[i + 1]).catch(() => null) : null;
-    if (url) await suonaUrl(url); else { S.voceSistema = true; await parlaSistema(pezzi[i]); }
+    if (url) await suonaUrl(url, pezzi[i]); else { S.voceSistema = true; await parlaSistema(pezzi[i]); }
   }
-  if (mio === turnoVoce) { Scena.livello(0); mostraStato('standby'); segnala('riposo'); }
+  if (mio === turnoVoce) { mostraStato('standby'); segnala('riposo'); }
 }
 
 // ---------------------------------------------------------------------------------------------- domande ---
