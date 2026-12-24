@@ -95,6 +95,10 @@ risveglio · `appunti.py` · `meteo.py` · `posta.py` · `canale_telegram.py` ·
 Licenza MIT.
 
 
+## App Android
+
+Dalla pagina Releases scarichi anche **Ultron.apk**: app Android indipendente dal PC (chat, voce, faccia 0/1, promemoria con notifica, appunti, meteo, Google, Telegram). Il cervello usa le tue chiavi gratuite di Groq o Gemini. I comandi del PC restano nel programma per computer. Dettagli nella wiki, pagina «App Android».
+
 ## Crediti
 
 Testa 3D: Lee Perry-Smith, [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) (modello d'esempio di three.js).

@@ -1,5 +1,6 @@
 // Pagina delle impostazioni: nome, cervello, modelli locali, voce, moduli, aggiornamenti.
 const J=(tag,at,...fig)=>{const e=document.createElement(tag);for(const k in at||{}){if(k==='onclick')e.onclick=at[k];else if(k==='value')e.value=at[k];else e.setAttribute(k,at[k])}e.append(...fig.filter(f=>f!=null));return e};
+const NAT=!!window.UltronApp;
 let impTab='generale',impDati=null,impTimer=null;
 const TABS=[['generale','Generale'],['cervello','Cervello'],['modelli','Modelli locali'],['voce','Voce'],['google','Google'],['moduli','Moduli'],['aggiorna','Aggiornamenti']];
 function msg(t,err){const m=$('impMsg');m.textContent=t||'';m.style.color=err?'#ff9a9a':'#7cf5a0'}
@@ -7,7 +8,7 @@ async function apriImp(){$('imp').hidden=false;const d=await(await fetch('/api/i
   if(!d.modificabile)msg('Per cambiare le impostazioni apri Ultron dal computer su cui gira.',true);else msg('');disegnaTab()}
 function chiudiImp(){$('imp').hidden=true;clearInterval(impTimer)}
 $('ingranaggio').onclick=apriImp;$('impX').onclick=chiudiImp;addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('imp').hidden)chiudiImp()});
-function disegnaTab(){const n=$('impTab');n.replaceChildren(...TABS.map(([k,v])=>J('button',{type:'button',class:k===impTab?'sel':'',onclick:()=>{impTab=k;disegnaTab()}},v)));
+function disegnaTab(){const n=$('impTab');n.replaceChildren(...TABS.filter(([k])=>!NAT||['generale','cervello','google','aggiorna'].includes(k)).map(([k,v])=>J('button',{type:'button',class:k===impTab?'sel':'',onclick:()=>{impTab=k;disegnaTab()}},v)));
   clearInterval(impTimer);const c=$('impCorpo');c.replaceChildren();({generale:tGen,cervello:tCerv,modelli:tMod,voce:tVoce,google:tGoogle,moduli:tModuli,aggiorna:tAgg})[impTab](c)}
 function campo(c,chiave,etic,tipo,ph){const v=impDati.valori[chiave];const seg=v&&typeof v==='object';
   const i=J('input',{type:tipo||'text',placeholder:seg?(v.presente?'•••••• (già impostata: scrivi per cambiarla)':(ph||'')):(ph||''),value:seg?'':(v||''),'data-k':chiave,autocomplete:'off'});
@@ -19,8 +20,11 @@ async function salva(c){const valori={};c.querySelectorAll('[data-k]').forEach(i
 const pulsSalva=c=>c.append(J('p',{}),J('button',{type:'button',class:'p',onclick:()=>salva(c)},'Salva'));
 function sel(c,chiave,etic,opz,corr){const s=J('select',{'data-k':chiave},...opz.map(([v,t])=>{const o=J('option',{value:v},t);return o}));s.value=corr;c.append(J('label',{},etic),s)}
 function tGen(c){campo(c,'NOME','COME TI CHIAMA','text','Andrea');campo(c,'TITOLO','TITOLO','text','signore');campo(c,'LAT','LATITUDINE (meteo)','text','45.46');campo(c,'LON','LONGITUDINE (meteo)','text','9.19');
-  campo(c,'JARVIS_HOST','ACCESSO (127.0.0.1 = solo questo PC, 0.0.0.0 = anche telefono in casa)','text','127.0.0.1');campo(c,'JARVIS_PORTA','PORTA','text','8765');pulsSalva(c)}
-function tCerv(c){c.append(J('p',{},'Ultron sceglie da solo: di norma il cloud (leggero per il PC); se manca la rete o la chiave passa al locale. Posta e appunti vanno prima al locale.'));
+  if(NAT){c.append(J('button',{type:'button',onclick:()=>{msg('Cerco la posizione…');navigator.geolocation.getCurrentPosition(p=>{c.querySelector('[data-k=LAT]').value=p.coords.latitude.toFixed(3);c.querySelector('[data-k=LON]').value=p.coords.longitude.toFixed(3);msg('Posizione trovata: premi Salva.')},()=>msg('Non riesco a leggere la posizione: consenti il permesso o scrivi le coordinate.',true),{timeout:15000})}},'Usa la mia posizione'));
+    c.append(J('label',{},'PAROLA DI RISVEGLIO (con la voce attiva dici questa per chiamarmi)'));const pv=(impDati.valori.PAROLA_RISVEGLIO||'ultron').toLowerCase();const sp=J('select',{'data-k':'PAROLA_RISVEGLIO'},J('option',{value:'ultron'},'Ultron'),J('option',{value:'jarvis'},'Jarvis'));sp.value=pv==='jarvis'?'jarvis':'ultron';c.append(sp)}
+  else{campo(c,'JARVIS_HOST','ACCESSO (127.0.0.1 = solo questo PC, 0.0.0.0 = anche telefono in casa)','text','127.0.0.1');campo(c,'JARVIS_PORTA','PORTA','text','8765')}pulsSalva(c)}
+function tCerv(c){if(NAT){c.append(J('p',{},"Nell'app il cervello è in cloud: serve almeno una chiave gratuita (Groq o Gemini). Posta e appunti vanno solo a Gemini, mai a Groq."));campo(c,'GROQ_API_KEY','CHIAVE GROQ (gratis su console.groq.com)','password');campo(c,'GEMINI_API_KEY','CHIAVE GEMINI (gratis su aistudio.google.com)','password');campo(c,'TELEGRAM_BOT_TOKEN','TELEGRAM: TOKEN DEL BOT','password');campo(c,'TELEGRAM_CHAT_ID','TELEGRAM: ID CHAT');campo(c,'TAVILY_API_KEY','RICERCA WEB: CHIAVE TAVILY (facoltativa)','password');c.append(J('p',{},'Telegram risponde finché l\'app è aperta. Se usi anche Ultron sul PC, crea per l\'app un secondo bot: due programmi non possono ascoltare lo stesso bot.'));pulsSalva(c);return}
+  c.append(J('p',{},'Ultron sceglie da solo: di norma il cloud (leggero per il PC); se manca la rete o la chiave passa al locale. Posta e appunti vanno prima al locale.'));
   sel(c,'MOTORE','CERVELLO',[['auto','Automatico (consigliato)'],['cloud','Solo cloud'],['locale','Solo locale (Ollama)']],impDati.valori.MOTORE||'auto');
   sel(c,'PRESTAZIONI','PRESTAZIONI',[['auto','Automatico'],['leggera','Leggera (PC datati)'],['normale','Normale']],impDati.valori.PRESTAZIONI||'auto');
   campo(c,'GROQ_API_KEY','CHIAVE GROQ (gratis su console.groq.com)','password');campo(c,'GEMINI_API_KEY','CHIAVE GEMINI (gratis su aistudio.google.com)','password');
@@ -76,7 +80,7 @@ async function tGoogle(c){const g=await(await fetch('/api/google')).json();
   const btn=J('button',{type:'button',class:'p',onclick:async()=>{const permessi=Object.keys(sc).filter(k=>sc[k].checked);
     const r=await invia_('/api/google',{azione:'collega',permessi});if(!r.ok){msg(r.errore||'Non riuscito.',true);return}
     msg('Si apre la pagina di Google: approva i permessi.');window.open(r.url,'_blank');
-    zona.replaceChildren(J('p',{},"Se approvi da questo computer, il collegamento si completa da solo. Se approvi dal telefono, Google mostrerà una pagina che non si apre: copia il suo indirizzo (comincia con http://127.0.0.1…) e incollalo qui."),
+    zona.replaceChildren(J('p',{},(NAT?"Dopo aver approvato,":"Se approvi da questo computer, il collegamento si completa da solo. Se approvi dal telefono,")+" Google mostrerà una pagina che non si apre: copia il suo indirizzo (comincia con http://127.0.0.1…) dalla barra del browser e incollalo qui."),
       (()=>{const i=J('input',{placeholder:'incolla qui l\'indirizzo'});const b=J('button',{type:'button',class:'p',onclick:async()=>{const q=await invia_('/api/google',{azione:'codice',valore:i.value});msg(q.ok?q.messaggio:(q.errore||'Non riuscito.'),!q.ok);if(q.ok)disegnaTab()}},'Completa');return J('div',{class:'r'},i,b)})(),
       J('button',{type:'button',onclick:async()=>{const g2=await(await fetch('/api/google')).json();if(g2.collegato){msg('Google collegato.');disegnaTab()}else msg('Non ancora collegato.',true)}},'Ho già approvato: controlla'))}},g.collegato?'Cambia permessi / ricollega':'Collega Google');
   zona.append(btn);

@@ -16,3 +16,5 @@ cervello cloud + locale a scelta automatica, modalità leggera per PC datati. Wi
 - [[Moduli]]
 - [[Aggiornamenti]]
 - [[Risoluzione problemi]]
+
+- [[App Android]]: Ultron sul telefono, senza PC

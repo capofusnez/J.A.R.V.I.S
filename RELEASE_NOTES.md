@@ -1,3 +1,11 @@
+## 3.0.0 · app Android
+
+- **Ultron.apk**: app Android vera, indipendente dal PC. Stessa faccia di cifre 0 e 1 con il labiale, chat, microfono e voce del telefono, promemoria con notifica, appunti, meteo, Google (calendario e Gmail) e Telegram.
+- Il cervello gira nell'app e usa le tue chiavi gratuite di Groq o Gemini (⚙ › Cervello). Posta, calendario e appunti vanno solo a Gemini.
+- I comandi del PC (spegni, apri programmi, leggi lo schermo) restano solo nel programma per computer.
+- Per installare: scarica `Ultron.apk` da questa pagina e aprilo dal telefono (consenti «installa da fonti sconosciute» al browser).
+- Gli aggiornamenti dell'app si controllano da ⚙ › Aggiornamenti.
+
 ## 2.4.0
 
 - Il volto di Ultron ora è una testa umana reale (scansione 3D) resa in cifre 0 e 1, con mascella, labbra, denti e lingua che si muovono mentre parla e occhi che seguono il dito/mouse e sbattono.
