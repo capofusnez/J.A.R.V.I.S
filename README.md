@@ -93,3 +93,8 @@ risveglio · `appunti.py` · `meteo.py` · `posta.py` · `canale_telegram.py` ·
 `web/` la pagina.
 
 Licenza MIT.
+
+
+## Crediti
+
+Testa 3D: Lee Perry-Smith, [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) (modello d'esempio di three.js).

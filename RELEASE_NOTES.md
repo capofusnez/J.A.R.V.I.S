@@ -1,3 +1,8 @@
+## 2.4.0
+
+- Il volto di Ultron ora è una testa umana reale (scansione 3D) resa in cifre 0 e 1, con mascella, labbra, denti e lingua che si muovono mentre parla e occhi che seguono il dito/mouse e sbattono.
+- Crediti: modello della testa di Lee Perry-Smith, licenza CC-BY 3.0.
+
 # Ultron 2.3.0
 
 - **Testa 3D realistica** fatta di cifre 0 e 1: rilievi, luce e ombre, occhi con iride e riflesso, si gira seguendo il puntatore; la bocca in 3D ha labbra, denti e interno scuro.
