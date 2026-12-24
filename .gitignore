@@ -15,3 +15,6 @@ build/
 *.spec
 *.nuovo
 .DS_Store
+google_token.json
+impronta.json
+promemoria.json
