@@ -1,6 +1,6 @@
 # Ultron
 
-Assistente personale **in italiano**: una pagina web con una **faccia fluttuante fatta solo di 0 e 1** che muove la bocca quando parla (si può leggere il labiale), ascolto sempre attivo con parola di
+Assistente personale **in italiano**: una pagina web con una **testa 3D fluttuante fatta solo di 0 e 1**, con luce e rilievi, che segue il puntatore e muove la bocca quando parla (si può leggere il labiale), ascolto sempre attivo con parola di
 risveglio, cervello **cloud + locale a scelta automatica**, pensato per girare anche su **PC molto datati**.
 Funziona su **Windows, Mac e Linux**, dal telefono (stessa rete di casa) e da Telegram.
 
@@ -14,8 +14,8 @@ e si sostituisce. Si spegne da ⚙ › Aggiornamenti. La guida completa è nella
 
 <p align="center"><img src="docs/img/principale.jpg" alt="Pagina principale: la faccia di cifre 0 e 1, motore e pannello Elaborazione dati" width="900"></p>
 
-**Pagina principale.** Al centro una faccia che fluttua, composta solo da cifre 0 e 1 minuscole: cambia espressione secondo lo stato
-(standby, ascolto, elaboro, parla, muto) e ammicca. A destra la mappa **Motore** e il pannello **Elaborazione dati**; in basso la chat,
+**Pagina principale.** Al centro una testa in 3D che fluttua, composta solo da cifre 0 e 1 minuscole: ha rilievi (sopracciglia, occhi, naso, labbra, mento), è illuminata da una luce,
+si gira seguendo il mouse o il dito, ammicca e cambia espressione secondo lo stato (standby, ascolto, elaboro, parla, muto). A destra la mappa **Motore** e il pannello **Elaborazione dati**; in basso la chat,
 il pulsante **MIC/MUTO** e l'ingranaggio delle Impostazioni. Intorno alla faccia si vede la rete dei tuoi appunti.
 
 ### Quando parla muove la bocca: il labiale si legge

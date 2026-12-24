@@ -236,4 +236,5 @@ $('avvioBtn').onclick = () => {
   try { const c = new (window.AudioContext || window.webkitAudioContext)(); c.resume(); } catch (_) {}
   mostraMic(); mostraStato('standby'); attendiRisveglio();
 };
+addEventListener('pointermove', e => Scena.mira((e.clientX / innerWidth - .5) * 2, (e.clientY / innerHeight - .5) * 2));
 mostraMic(); aggiornaOra(); Scena.colori();
