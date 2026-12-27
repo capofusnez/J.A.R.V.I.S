@@ -624,7 +624,18 @@
     abort() { this.stop(); }
   }
   for (const nome of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, nome, { value: Riconoscitore, configurable: true, writable: true });
+  let ultimoErroreMic = '';
   window.UltronNativoStt = (tipo, testo) => {
+    // il registro mostra cosa sente il microfono (senza riempirlo con i silenzi)
+    if (tipo === 'finale' && testo) registra('ascolto', 'Microfono: sentito «' + testo.slice(0, 80) + '»');
+    if (tipo === 'errore' && testo !== 'no-speech' && testo !== ultimoErroreMic) {
+      ultimoErroreMic = testo;
+      const spiega = { 'not-allowed': 'permesso del microfono negato (Impostazioni di Android › App › Ultron › Autorizzazioni)',
+        'service-not-allowed': 'questo telefono non ha un servizio di riconoscimento vocale (installa o attiva «Google»)', error: 'il riconoscimento vocale ha dato errore (riprovo)' };
+      registra('errore', 'Microfono: ' + (spiega[testo] || testo));
+      if (testo === 'not-allowed' || testo === 'service-not-allowed') { const r0 = document.getElementById('risposta'); if (r0) r0.textContent = 'Microfono: ' + spiega[testo] + '. Intanto puoi scrivere.'; }
+    }
+    if (tipo === 'start') ultimoErroreMic = '';
     const r = srAttivo; if (!r || !r._vivo) return;
     const risultato = (t, fin) => { const x = [{ transcript: t, confidence: 1 }]; x.isFinal = fin; return x; };
     if (tipo === 'start') { if (r.onstart) r.onstart(); }

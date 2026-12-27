@@ -111,7 +111,13 @@ function distanza(a, b) {
   return d[a.length][b.length];
 }
 function norm(t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
-function eIlRisveglio(t) { return norm(t).split(' ').some(p => p.length >= 4 && 1 - distanza(p, S.parola) / Math.max(p.length, 6) >= .66); }
+// come il riconoscimento vocale dei telefoni scrive di solito la parola di risveglio
+const ALIAS = { ultron: ['ultra', 'ultimo', 'altro on', 'altron', 'ultro', 'ulron', 'ultrone', 'oltron', 'ultran', 'ultrom', 'altro n'], jarvis: ['giarvis', 'garvis', 'giarvi', 'jarvi', 'iarvis'] };
+function eIlRisveglio(t) {
+  const n = ' ' + norm(t) + ' ';
+  if ((ALIAS[S.parola] || []).some(a => n.includes(' ' + a + ' '))) return true;
+  return norm(t).split(' ').some(p => p.length >= 4 && 1 - distanza(p, S.parola) / Math.max(p.length, 6) >= .66);
+}
 const CONGEDO = /(basta cosi|grazie (jarvis|ultron)|a dopo (jarvis|ultron)|puoi andare|torna in standby)/;
 
 function fermaAscolto() { if (riconoscitore) { try { riconoscitore.abort(); } catch (_) {} riconoscitore = null; } }
@@ -236,5 +242,10 @@ $('avvioBtn').onclick = () => {
   try { const c = new (window.AudioContext || window.webkitAudioContext)(); c.resume(); } catch (_) {}
   mostraMic(); mostraStato('standby'); attendiRisveglio();
 };
+// un tocco sulla faccia = parlo subito, senza dire la parola di risveglio
+addEventListener('click', e => {
+  if (e.target !== $('scena') || !S.avviata || S.muto || S.orecchio || S.modo !== 'attesa' || !SR) return;
+  S.modo = 'conversazione'; fermaAscolto(); conversazione('');
+});
 addEventListener('pointermove', e => Scena.mira((e.clientX / innerWidth - .5) * 2, (e.clientY / innerHeight - .5) * 2));
 mostraMic(); aggiornaOra(); Scena.colori();

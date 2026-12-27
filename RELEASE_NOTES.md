@@ -1,3 +1,9 @@
+## 3.0.1
+
+- App Android: un tocco sulla faccia per parlare subito, senza dire la parola di risveglio.
+- La parola di risveglio accetta anche le forme in cui i telefoni la sentono («altro on», «ultra»…).
+- Il registro mostra cosa sente il microfono e spiega gli errori (permesso negato, servizio vocale assente).
+
 ## 3.0.0 · app Android
 
 - **Ultron.apk**: app Android vera, indipendente dal PC. Stessa faccia di cifre 0 e 1 con il labiale, chat, microfono e voce del telefono, promemoria con notifica, appunti, meteo, Google (calendario e Gmail) e Telegram.
