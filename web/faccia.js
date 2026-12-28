@@ -1,5 +1,4 @@
-// La scena di sfondo: una testa di robot in 3D che fluttua e segue il puntatore, fatta soltanto di cifre 0 e 1 minuscole. Quando parla muove la bocca
-// seguendo le sillabe del testo (visemi italiani), così si può leggere il labiale. Intorno, la rete degli appunti.
+// La scena di sfondo: un reattore di anelli fatti soltanto di cifre 0 e 1 che ruotano; il nucleo pulsa seguendo le sillabe di quello che dice. Intorno, la rete degli appunti.
 const Scena = (() => {
   const cv = document.getElementById('scena'), x = cv.getContext('2d');
   let W = 0, H = 0, DPR = 1, stato = 'standby', ultimo = 0, colore = '#34b3ff', tempo = 0;
@@ -93,169 +92,20 @@ const Scena = (() => {
   const liscia = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
   const ash = (i, j) => { let h = (i * 374761393 + j * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
 
-  // ------------------------------------------------------------------------------- la testa in 3D ---
-  // Una testa da robot costruita al volo: cranio squadrato che si stringe verso il mento, sopracciglio rilevato, visiera incassata con
-  // due occhi a fessura, naso a spigolo, pannelli separati da linee scure e un collo a anelli. Ogni punto della superficie è una cifra:
-  // ruota nello spazio, è illuminato e il più vicino copre gli altri. Per parlare la mascella ruota e si muovono le labbra; nella
-  // bocca aperta compaiono una cavità scura e due file di denti metallici.
-  const F = { blink: 0, px: 0, py: 0, sopr: 0, buio: 1, yaw: 0, pitch: 0, roll: 0, scala: 1 };
-  let prossimoBattito = 2, battitoInizio = -9, mira = { x: 0, y: 0 }, ultimaMira = 0;
-  const MX = 0, SEAM = .6, HW = .56, CERNIERA = [1.0, -.2], OCCHIO_Y = 1.6, OCCHI_X = [-.42, .42];
-  const YC = 1.3, SA = .96, SB = 1.12, SC = 1.04, NEX = 3.3, EXP = 2 / NEX;
-  let NP = 0, OX, OY, OZ, ONX, ONY, ONZ, OAO, CX, CY, CZ, CNX, CNY, CNZ, MATP, GRP, regione = new Int32Array(0), pronta = false, chiaveBocca = '';
-
-  const sg = v => v < 0 ? -1 : 1, pw = (v, e) => sg(v) * Math.pow(Math.abs(v), e), gs = (v, m, s) => Math.exp(-Math.pow((v - m) / s, 2));
-  const rastr = y => .66 + .34 * liscia(.05, 1.35, y);                                  // il volto si stringe verso il mento
-  function rilievo(x, y, nz) {
-    const f = liscia(.05, .55, nz), ax = Math.abs(x);
-    if (f <= 0) return 0;
-    let h = .085 * gs(y, 1.9, .075) * liscia(.98, .6, ax)                                // sopracciglio
-      - .05 * liscia(.2, .11, Math.abs(y - 1.6)) * liscia(.92, .8, ax)                   // visiera incassata
-      + .11 * gs(x, 0, .13) * liscia(.65, .95, y) * liscia(1.7, 1.3, y) + .06 * gs(x, 0, .15) * gs(y, .88, .1)   // naso
-      + .05 * gs(ax, .62, .15) * gs(y, 1.0, .2)                                           // zigomi
-      + .05 * gs(x, 0, .3) * gs(y, .25, .12);                                             // mento
-    return h * f;
-  }
-  function sup(th, ph) {
-    const ct = Math.cos(th), st = Math.abs(Math.sin(th)), sp = Math.sin(ph), cp = Math.cos(ph), rxy = Math.pow(st, EXP);
-    let x = SA * rxy * pw(sp, EXP), y = YC + SB * pw(ct, EXP), z = SC * rxy * pw(cp, EXP);
-    const ta = rastr(y); x *= ta;
-    const u = x / (ta * SA), v = (y - YC) / SB, w = z / SC;
-    let nx = pw(u, NEX - 1) / (SA * ta), ny = pw(v, NEX - 1) / SB, nz = pw(w, NEX - 1) / SC;
-    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    const h = rilievo(x, y, nz);
-    return [x + nx * h, y + ny * h, z + nz * h];
-  }
-  // linee tra i pannelli: 1 = linea scura
-  function linee(x, y, z) {
-    if (z < 0) return 0;
-    const ax = Math.abs(x);
-    if (Math.abs(y - 2.14) < .018 && ax < .8) return 1;                                  // sopra la fronte
-    if (Math.abs(x) < .016 && y > 1.95 && y < 2.14) return 1;                            // al centro della fronte
-    if (Math.abs(ax - .8) < .018 && y > .35 && y < 1.45) return 1;                       // le guance
-    if (Math.abs(y - .3) < .018 && ax < .62) return 1;                                   // sotto il labbro, la placca del mento
-    if (Math.abs(y - SEAM) < .014 && ax < .56) return 1;                                 // la bocca chiusa
-    return 0;
-  }
-
-  function carica() {
-    const px = [], py = [], pz = [], nx = [], ny = [], nz = [], ao = [], mt = [], gr = [];
-    const vuoti = { v: 0 };
-    const aggiungi = (X, Y, Z, NX, NY, NZ, A, M, G) => { px.push(X); py.push(Y); pz.push(Z); nx.push(NX); ny.push(NY); nz.push(NZ); ao.push(A); mt.push(M); gr.push(G); };
-    const NTH = 260, e = .004;
-    let riga = 1;
-    const chunk = () => {
-      const fine = Math.min(NTH, riga + 18);
-      for (; riga < fine; riga++) {
-        const th = Math.PI * riga / NTH, nph = Math.max(6, Math.ceil(Math.sin(th) * 2 * NTH));
-        for (let k = 0; k < nph; k++) {
-          const ph = (k + (riga & 1) * .5) / nph * Math.PI * 2 - Math.PI;
-          const P = sup(th, ph), a = sup(th - e, ph), b = sup(th + e, ph), c = sup(th, ph - e), d = sup(th, ph + e);
-          const t1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t2 = [d[0] - c[0], d[1] - c[1], d[2] - c[2]];
-          let X = t1[1] * t2[2] - t1[2] * t2[1], Y = t1[2] * t2[0] - t1[0] * t2[2], Z = t1[0] * t2[1] - t1[1] * t2[0];
-          const l = Math.hypot(X, Y, Z) || 1; X /= l; Y /= l; Z /= l;
-          if (X * P[0] + Y * (P[1] - YC) + Z * P[2] < 0) { X = -X; Y = -Y; Z = -Z; }
-          aggiungi(P[0], P[1], P[2], X, Y, Z, linee(P[0], P[1], P[2]) * .85, 0, 0);
-        }
-      }
-      if (riga < NTH) { setTimeout(chunk, 0); return; }
-      fineTesta();
-    };
-    const fineTesta = () => {
-      // il collo, che si allarga in spalle, con anelli
-      const rc = y => .42 + .68 * liscia(-.3, -1.15, y);
-      for (let y = .22; y > -1.5; y -= .014) {
-        const r = rc(y), pend = (rc(y - .01) - rc(y + .01)) / .02, n = Math.max(24, Math.ceil(2 * Math.PI * r / .014));
-        const ring = ((-y * 5) % 1 + 1) % 1 < .2 ? .7 : 0;
-        for (let k = 0; k < n; k++) {
-          const a = k / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), l = Math.hypot(1, pend);
-          aggiungi(r * c, y, r * s - .05, c / l, -pend / l, s / l, ring, 0, 0);
-        }
-      }
-      // l'interno della bocca: cavità scura, denti di sopra e di sotto (barre metalliche)
-      const zf = (x, y) => { const ta = rastr(y), t = 1 - Math.pow(Math.abs(x / (ta * SA)), NEX) - Math.pow(Math.abs((y - YC) / SB), NEX); return SC * Math.pow(Math.max(0, t), EXP); };
-      for (let x = -HW * 1.05; x <= HW * 1.05; x += .026) for (let y = SEAM - .5; y <= SEAM + .3; y += .026) {
-        const xn = x / (HW * 1.05); if (Math.abs(xn) > 1) continue;
-        aggiungi(x, y, zf(x, y) - .12 - .1 * xn * xn, 0, 0, 1, 1, 1, y < SEAM ? 1 : 0);
-      }
-      for (let x = -HW * .92; x <= HW * .92; x += .016) {
-        if (Math.sin(x * 68) < -.15) continue;                                             // spazi tra una barra e l'altra
-        const xn = x / (HW * .92);
-        for (let y = SEAM - .07; y <= SEAM + .05; y += .016) aggiungi(x, y, zf(x, y) - .07 - .06 * xn * xn, 0, 0, 1, 0, 2, 0);
-        for (let y = SEAM - .05; y <= SEAM + .07; y += .016) aggiungi(x, y, zf(x, y) - .07 - .06 * xn * xn, 0, 0, 1, 0, 2, 1);
-      }
-      NP = px.length;
-      const f = a => Float32Array.from(a);
-      OX = f(px); OY = f(py); OZ = f(pz); ONX = f(nx); ONY = f(ny); ONZ = f(nz); OAO = f(ao);
-      CX = OX.slice(); CY = OY.slice(); CZ = OZ.slice(); CNX = ONX.slice(); CNY = ONY.slice(); CNZ = ONZ.slice();
-      MATP = Uint8Array.from(mt); GRP = Uint8Array.from(gr);
-      const reg = [];
-      for (let i = 0; i < NP; i++) if (MATP[i] || (OY[i] < SEAM + .75 && OY[i] > -.2 && OZ[i] > .1)) reg.push(i);
-      regione = Int32Array.from(reg);
-      pronta = true; chiaveBocca = '';
-    };
-    chunk();
-  }
-  carica();
-
-  // Sposta i punti della parte bassa del volto secondo la forma della bocca.
-  function deforma() {
-    const jaw = bocca.o * .13 * (1 - bocca.p * .9);
-    const chiave = [jaw, bocca.o, bocca.w, bocca.r, bocca.p].map(v => (+v).toFixed(2)).join();
-    if (chiave === chiaveBocca) return; chiaveBocca = chiave;
-    const cj = Math.cos(jaw), sj = Math.sin(jaw), o = bocca.o, w = bocca.w, r = bocca.r, p = bocca.p;
-    for (let a = 0; a < regione.length; a++) {
-      const i = regione[a], g = GRP[i], mat = MATP[i];
-      let px = OX[i], py = OY[i], pz = OZ[i], nx = ONX[i], ny = ONY[i], nz = ONZ[i];
-      const dxm = px - MX, adx = Math.abs(dxm);
-      // peso della mascella: 1 sotto la bocca, 0 sopra; si spegne ai lati del volto
-      let wj = mat ? (mat === 1 ? (g ? .7 : .25) : g ? .95 : 0) : liscia(SEAM + .012, SEAM - .012, py) * liscia(.95, .6, adx);
-      if (wj > 0) {
-        const dy = py - CERNIERA[0], dz = pz - CERNIERA[1];
-        const ry = CERNIERA[0] + dy * cj - dz * sj, rz = CERNIERA[1] + dy * sj + dz * cj;
-        py += wj * (ry - py); pz += wj * (rz - pz);
-        const rny = ny * cj - nz * sj, rnz = ny * sj + nz * cj; ny += wj * (rny - ny); nz += wj * (rnz - nz);
-      }
-      if (!mat) {
-        const xn = dxm / HW, lat = Math.max(0, 1 - xn * xn * .55), gy = Math.exp(-Math.pow((OY[i] - SEAM) / .3, 2)), glat = liscia(.9, .55, adx);
-        if (OY[i] > SEAM) py += o * .1 * liscia(SEAM + .5, SEAM + .03, OY[i]) * lat;           // il labbro superiore sale
-        px = MX + (px - MX) * (1 + (w - 1) * gy * glat);                                      // angoli: larga (e, i) o stretta (o, u)
-        pz += r * .26 * gy * glat * Math.max(0, 1 - Math.abs(xn));                            // labbra in avanti per o, u
-        py = SEAM + (py - SEAM) * (1 - .2 * r * gy * glat);
-        py -= p * .015 * gy;
-      } else if (g === 0 && mat === 2) {
-        py += o * .1; px = MX + (px - MX) * (1 + (w - 1) * .6); pz += r * .15;                // i denti di sopra seguono il labbro
-      }
-      CX[i] = px; CY[i] = py; CZ[i] = pz; CNX[i] = nx; CNY[i] = ny; CNZ[i] = nz;
-    }
-  }
-
-  const LUCE = (() => { const l = Math.hypot(-.5, .55, .7); return [-.5 / l, .55 / l, .7 / l]; })();
-  // luminosità del materiale: la visiera è più scura e ci sono due occhi a fessura inclinati che seguono lo sguardo e battono le palpebre.
-  // Ritorna [moltiplicatore, luminoso]
-  function materiale(px, py, pz, mat) {
-    if (mat === 1) return [.04, 0];
-    if (mat === 2) return [1.45, 1];
-    if (pz > .3 && py > 1.4 && py < 1.8 && Math.abs(px) < .88) {
-      if (F.blink < .88) for (const ex of OCCHI_X) {
-        const dx = px - ex - F.px * .05, s = ex < 0 ? 1 : -1, dy = py - (OCCHIO_Y - .3 * (px - ex) * s) - F.py * .02;
-        if (Math.abs(dx) < .36 && Math.abs(dy) < .14) {
-          const apri = Math.max(.08, 1 - F.blink * 1.15), e = Math.pow(dx / .27, 2) + Math.pow(dy / (.06 * apri), 2);
-          if (e < .35) return [2, 1];                                                          // il centro, bianco
-          if (e < 1) return [1.8, 0];                                                          // la fessura, del colore dell'interfaccia
-          if (e < 2.4) return [1.05, 0];                                                       // l'alone
-        }
-      }
-      return [.3, 0];
-    }
-    return [1, 0];
-  }
-
-  const cols = () => Math.ceil(W / CS) + 2;
-  let zbuf = new Float32Array(1), vinc = new Int32Array(1);
+  // ------------------------------------------------------------------------------------ il reattore ---
+  // Anelli di cifre 0 e 1 che ruotano. Al centro un nucleo che pulsa: quando Ultron parla segue le sillabe (la stessa bocca di prima
+  // guida l'ampiezza), quando ascolta gli anelli si allargano, quando elabora una luce li percorre, da muto si spengono.
   const PIANO = (navigator.hardwareConcurrency || 4) <= 4;          // PC datati: 30 fotogrammi al secondo bastano
   let saltato = false;
-
+  const F = { blink: 0, px: 0, py: 0, sopr: 0, buio: 1, yaw: 0, pitch: 0, roll: 0, scala: 1, amp: 0, giro: 0, vel: 1 };
+  let mira = { x: 0, y: 0 }, ultimaMira = 0, prossimoBattito = 2, battitoInizio = -9;
+  const ANELLI = [
+    { r: 1.0, n: 140, v: .12, f: .085, a: .55, tratti: 4 },
+    { r: .84, n: 108, v: -.2, f: .075, a: .7, tratti: 0 },
+    { r: .68, n: 80, v: .34, f: .07, a: .8, tratti: 3 },
+    { r: .52, n: 56, v: -.5, f: .065, a: .9, tratti: 0 },
+  ];
+  const NUCLEO = [{ r: .1, n: 8 }, { r: .2, n: 16 }, { r: .3, n: 24 }, { r: .4, n: 32 }];
   function disegna(ms) {
     if (PIANO && (saltato = !saltato)) { requestAnimationFrame(disegna); return; }
     const dt = Math.min((ms - ultimo) / 1000, .1); ultimo = ms; tempo += dt;
@@ -263,49 +113,38 @@ const Scena = (() => {
     const c = centro(), { R } = c;
     aggiornaVolto(dt);
     disegnaRete(c);
-    if (!pronta) { requestAnimationFrame(disegna); return; }
-    deforma();
-    CS = Math.max(4, Math.round(R / 62)); costruisciAtlante();
-    const { sheet, dim } = atlante;
-    const fx = c.cx + Math.sin(tempo * .6) * R * .02, fy = c.cy + Math.sin(tempo * .9) * R * .025;
-    const yaw = F.yaw + Math.sin(tempo * .45) * .06, pit = F.pitch + Math.sin(tempo * .33) * .025, rol = F.roll + Math.sin(tempo * .4) * .01;
-    const cy_ = Math.cos(yaw), sy_ = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit), cr = Math.cos(rol), sr = Math.sin(rol);
-    const S = R * .5 * F.scala * (1 + Math.sin(tempo * 1.3) * .003);
-    const nc = cols(), nr = Math.ceil(H / CS) + 2, n = nc * nr;
-    if (zbuf.length < n) { zbuf = new Float32Array(n); vinc = new Int32Array(n); }
-    zbuf.fill(-99, 0, n);
-    for (let i = 0; i < NP; i++) {
-      if (-CNX[i] * sy_ + CNZ[i] * cy_ < -.25) continue;           // rivolto dall'altra parte
-      const px = CX[i] - MX, py = CY[i], pz = CZ[i];
-      const X1 = px * cy_ + pz * sy_, Z1 = -px * sy_ + pz * cy_;
-      const Y2 = py * cp - Z1 * sp, Z2 = py * sp + Z1 * cp;
-      const X3 = X1 * cr - Y2 * sr, Y3 = X1 * sr + Y2 * cr;
-      const pr = 1 / (1 - .04 * Z2);
-      const ci = Math.floor((fx + X3 * S * pr) / CS), cj = Math.floor((fy - (Y3 - 1.25) * S * pr) / CS);
-      if (ci < 0 || cj < 0 || ci >= nc || cj >= nr) continue;
-      const q = cj * nc + ci;
-      if (Z2 > zbuf[q]) { zbuf[q] = Z2; vinc[q] = i; }
+    const fx = c.cx + F.px * R * .03, fy = c.cy + Math.sin(tempo * .9) * R * .015 + F.py * R * .03;
+    const S = R * .74 * F.scala * (1 + F.amp * .04);
+    const fs = Math.max(8, Math.round(R / 24));
+    x.font = `600 ${fs}px ui-monospace,Menlo,Consolas,monospace`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    F.giro += dt * F.vel;
+    const sweep = (stato === 'elabora' ? tempo * 3.2 : tempo * .8) % (Math.PI * 2);
+    const luce = (ang) => { let d = Math.abs(((ang - sweep) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI); return Math.max(0, 1 - d / .9); };
+    const cifra = (px, py, a, bianco, k) => {
+      const c01 = ((ash(k, 7) * 3 + tempo * (.25 + ash(7, k) * 1.4)) | 0) & 1;
+      x.globalAlpha = Math.min(1, a * F.buio); x.fillStyle = bianco ? '#ffffff' : colore; x.fillText(c01 ? '1' : '0', px, py);
+    };
+    for (let i = 0; i < ANELLI.length; i++) {
+      const A = ANELLI[i], r = S * A.r * (1 + (stato === 'ascolto' ? .05 : 0) + F.amp * .03 * (i + 1) / 4);
+      for (let k = 0; k < A.n; k++) {
+        const ang = k / A.n * Math.PI * 2 + F.giro * A.v;
+        if (A.tratti) { const s = (k / A.n * A.tratti) % 1; if (s < .12) continue; }     // spazi tra i tratti
+        const l = luce(ang);
+        cifra(fx + Math.cos(ang) * r, fy + Math.sin(ang) * r, A.a * (.72 + .28 * Math.sin(ang * 3 + tempo)) * .95 + l * .5, l > .55, k + i * 100);
+      }
     }
-    const fumo = F.buio;
-    for (let cj = 0; cj < nr; cj++) for (let ci = 0; ci < nc; ci++) {
-      const q = cj * nc + ci; if (zbuf[q] < -50) continue;
-      const k = vinc[q];
-      const nx = CNX[k], ny = CNY[k], nz = CNZ[k];
-      const a1 = nx * cy_ + nz * sy_, b1 = -nx * sy_ + nz * cy_;       // normale ruotata come la testa
-      const nY = ny * cp - b1 * sp, nZ = ny * sp + b1 * cp;
-      const nX = a1 * cr - nY * sr, nYY = a1 * sr + nY * cr;
-      const dif = Math.max(0, nX * LUCE[0] + nYY * LUCE[1] + nZ * LUCE[2]);
-      const spec = Math.pow(Math.max(0, nX * LUCE[0] * .5 + nYY * LUCE[1] * .5 + nZ * .9), 24);
-      const [mol, caldo] = materiale(OX[k], OY[k], OZ[k], MATP[k]);
-      let sh = (.2 + 1.0 * Math.pow(dif, 1.3) + .35 * Math.pow(1 - Math.max(0, nZ), 3) + .08 * spec) * mol;
-      sh *= 1 - OAO[k] * (mol === 1 ? .8 : .3);
-      const yy = CY[k]; if (yy < -.9) sh *= Math.max(0, 1 - (-.9 - yy) / 1.25);        // le spalle sfumano
-      sh = Math.min(1, Math.max(0, sh)) * fumo;
-      if (sh < .1) continue;
-      const liv = Math.max(0, Math.min(7, Math.ceil(Math.pow(Math.min(1, sh * 1.15), 1.3) * 8) - 1));
-      const cf = ((ash(ci, cj) * 3 + tempo * (.3 + ash(cj, ci) * 1.6)) | 0) & 1;
-      x.drawImage(sheet, liv * dim, ((caldo || sh > .93) ? 2 : 0) * dim + cf * dim, dim, dim, ci * CS, cj * CS, CS, CS);
+    // il nucleo: più grande e luminoso quando parla
+    const amp = F.amp;
+    for (let i = 0; i < NUCLEO.length; i++) {
+      const N = NUCLEO[i];
+      for (let k = 0; k < N.n; k++) {
+        const ang = k / N.n * Math.PI * 2 + F.giro * (i % 2 ? -.9 : .9);
+        const onda = 1 + amp * .55 * Math.sin(ang * (3 + i) + tempo * 9) + amp * .25;
+        const r = S * N.r * onda * (1 + Math.sin(tempo * 1.6 + i) * .03);
+        cifra(fx + Math.cos(ang) * r, fy + Math.sin(ang) * r, .55 + amp * .45 + (i === 0 ? .2 : 0), amp > .45 && i < 2, k + i * 37 + 500);
+      }
     }
+    cifra(fx, fy, .9 + amp * .1, true, 999);
     requestAnimationFrame(disegna);
   }
 
@@ -338,6 +177,8 @@ const Scena = (() => {
     F.buio += ((stato === 'muto' ? .45 : 1) - F.buio) * k3;
     const b = bersaglioBocca(), k = Math.min(1, dt * (stato === 'parla' ? 22 : 8));
     for (const nm of ['o', 'w', 'r', 't', 'f', 'p']) bocca[nm] += (b[nm] - bocca[nm]) * k;
+    F.amp += ((stato === 'parla' ? Math.min(1, bocca.o * 1.1) : stato === 'ascolto' ? .25 + .1 * Math.sin(t * 5) : 0) - F.amp) * Math.min(1, dt * 14);
+    F.vel += ((({ elabora: 3, ascolto: 1.6, parla: 1.3, muto: .2 })[stato] || 1) - F.vel) * Math.min(1, dt * 3);
   }
 
   requestAnimationFrame(disegna);

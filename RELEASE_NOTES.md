@@ -1,3 +1,7 @@
+## 3.2.1
+
+- Via la testa: al suo posto un **reattore** di anelli di cifre 0 e 1 che ruotano. Il nucleo pulsa con la voce quando Ultron parla, gli anelli si allargano quando ascolta, una luce li percorre quando elabora.
+
 ## 3.2.0
 
 - App Android: **«Ultron» sempre in ascolto** dentro l'app, senza il servizio vocale del telefono (riconoscimento offline con Vosk). Dici «Ultron», l'app risponde e la frase che segue la trascrive Groq. Funziona con l'app aperta sullo schermo; si può sempre toccare la faccia.
