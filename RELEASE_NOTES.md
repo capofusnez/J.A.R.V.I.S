@@ -1,3 +1,8 @@
+## 3.0.2
+
+- App Android: se il microfono ha un problema, il registro indica il motivo preciso (rete, servizio vocale, lingua…) invece di dire sempre «permesso negato».
+- Se il permesso del microfono viene negato, l'app lo richiede e, appena concesso, riavvia l'ascolto da sola; il messaggio non resta più sullo schermo.
+
 ## 3.0.1
 
 - App Android: un tocco sulla faccia per parlare subito, senza dire la parola di risveglio.

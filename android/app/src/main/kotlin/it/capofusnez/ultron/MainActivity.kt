@@ -90,6 +90,12 @@ class MainActivity : Activity() {
         else -> "application/octet-stream"
     }
 
+    override fun onRequestPermissionsResult(codice: Int, permessi: Array<out String>, esiti: IntArray) {
+        super.onRequestPermissionsResult(codice, permessi, esiti)
+        val idx = permessi.indexOf(Manifest.permission.RECORD_AUDIO)
+        if (idx >= 0 && esiti.getOrNull(idx) == PackageManager.PERMISSION_GRANTED) web.evaluateJavascript("window.UltronNativoPermesso&&UltronNativoPermesso()", null)
+    }
+
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); web.saveState(o) }
     override fun onResume() { super.onResume(); web.onResume(); web.evaluateJavascript("window.UltronNativoRiprendi&&UltronNativoRiprendi()", null) }
     override fun onPause() { super.onPause(); web.onPause() }

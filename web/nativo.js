@@ -630,12 +630,17 @@
     if (tipo === 'finale' && testo) registra('ascolto', 'Microfono: sentito «' + testo.slice(0, 80) + '»');
     if (tipo === 'errore' && testo !== 'no-speech' && testo !== ultimoErroreMic) {
       ultimoErroreMic = testo;
-      const spiega = { 'not-allowed': 'permesso del microfono negato (Impostazioni di Android › App › Ultron › Autorizzazioni)',
-        'service-not-allowed': 'questo telefono non ha un servizio di riconoscimento vocale (installa o attiva «Google»)', error: 'il riconoscimento vocale ha dato errore (riprovo)' };
+      const spiega = { 'not-allowed': 'permesso del microfono negato: lo richiedo (se non compare nulla, Impostazioni di Android › App › Ultron › Autorizzazioni)',
+        'service-not-allowed': 'questo telefono non ha un servizio di riconoscimento vocale (installa o attiva «Google»)',
+        'errore-1': 'rete lenta (il riconoscimento di Google ne ha bisogno)', 'errore-2': 'rete assente (il riconoscimento di Google ne ha bisogno)', 'errore-3': 'errore audio',
+        'errore-4': 'errore del server vocale', 'errore-5': 'errore interno del riconoscimento (riprovo)', 'errore-8': 'servizio vocale occupato (riprovo)',
+        'errore-9': 'il servizio vocale del telefono non ha il permesso di sentire (codice 9)', 'errore-10': 'troppe richieste al servizio vocale', 'errore-11': 'servizio vocale disattivato',
+        'errore-12': 'lingua italiana non supportata dal servizio vocale', 'errore-13': 'lingua italiana non scaricata per il servizio vocale' };
       registra('errore', 'Microfono: ' + (spiega[testo] || testo));
+      if (testo === 'not-allowed') N.chiediMicrofono();
       if (testo === 'not-allowed' || testo === 'service-not-allowed') { const r0 = document.getElementById('risposta'); if (r0) r0.textContent = 'Microfono: ' + spiega[testo] + '. Intanto puoi scrivere.'; }
     }
-    if (tipo === 'start') ultimoErroreMic = '';
+    if (tipo === 'start') { ultimoErroreMic = ''; const r0 = document.getElementById('risposta'); if (r0 && r0.textContent.startsWith('Microfono:')) r0.textContent = ''; }
     const r = srAttivo; if (!r || !r._vivo) return;
     const risultato = (t, fin) => { const x = [{ transcript: t, confidence: 1 }]; x.isFinal = fin; return x; };
     if (tipo === 'start') { if (r.onstart) r.onstart(); }
@@ -646,6 +651,11 @@
       if (r.onresult) r.onresult({ results, resultIndex: results.length - 1 });
     } else if (tipo === 'errore') { if (r.onerror) r.onerror({ error: testo }); }
     else if (tipo === 'fine') { r._vivo = false; srAttivo = null; if (r.onend) r.onend(); }
+  };
+  window.UltronNativoPermesso = () => {                                  // il permesso è stato concesso: riparte l'ascolto
+    const r0 = document.getElementById('risposta'); if (r0 && r0.textContent.startsWith('Microfono:')) r0.textContent = '';
+    registra('sistema', 'Microfono: permesso concesso');
+    if (typeof S !== 'undefined' && S.avviata && !S.muto && typeof attendiRisveglio === 'function') attendiRisveglio();
   };
   let tid = 0; const enunciati = {};
   Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, writable: true, value: function (testo) { this.text = testo; this.lang = 'it-IT'; this.rate = 1; this.pitch = 1; this.volume = 1; this.onend = this.onerror = this.onboundary = null; } });

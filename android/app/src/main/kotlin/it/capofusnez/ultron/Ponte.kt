@@ -125,8 +125,10 @@ class Ponte(private val a: MainActivity, private val web: WebView) {
                 override fun onError(e: Int) {
                     val codice = when (e) {
                         SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "no-speech"
-                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "not-allowed"
-                        else -> "error"
+                        // «permessi insufficienti» è davvero il microfono solo se Android lo nega all'app; altrimenti è il servizio vocale
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+                            if (a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) "errore-9" else "not-allowed"
+                        else -> "errore-$e"
                     }
                     js("UltronNativoStt('errore','$codice')"); js("UltronNativoStt('fine','')")
                 }
@@ -140,6 +142,8 @@ class Ponte(private val a: MainActivity, private val web: WebView) {
             r.startListening(i)
         }
     }
+
+    @JavascriptInterface fun chiediMicrofono() { main.post { a.requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 1) } }
 
     @JavascriptInterface fun fermaAscolto() { main.post { ferma() } }
 

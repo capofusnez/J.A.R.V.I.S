@@ -1,4 +1,4 @@
 """Versione di Ultron e repository GitHub da cui arrivano gli aggiornamenti (scritto nel codice, non nelle impostazioni)."""
-VERSIONE = "3.0.1"
+VERSIONE = "3.0.2"
 REPO_AGGIORNAMENTI = "capofusnez/J.A.R.V.I.S"
 # (ultron, android)
