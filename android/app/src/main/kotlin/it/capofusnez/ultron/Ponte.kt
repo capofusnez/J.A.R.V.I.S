@@ -4,7 +4,10 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioRecord
+import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -19,6 +22,7 @@ import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -160,6 +164,88 @@ class Ponte(private val a: MainActivity, private val web: WebView) {
             flussi.forEach { am.adjustStreamVolume(it, AudioManager.ADJUST_MUTE, 0) }
             main.postDelayed({ try { flussi.forEach { am.adjustStreamVolume(it, AudioManager.ADJUST_UNMUTE, 0) } } catch (_: Exception) {} }, 700)
         } catch (_: Exception) {}
+    }
+
+    // ------------------------------------------------------------------ microfono con Whisper di Groq ---
+    @Volatile private var inRegistrazione = false
+    @Volatile private var fermaRec = false
+
+    /** Registra dal microfono finché parli (si ferma dopo un secondo di silenzio) e trascrive con Whisper di Groq. Non usa il servizio vocale del telefono. */
+    @JavascriptInterface
+    fun registraTrascrivi(id: Int, chiave: String) {
+        if (inRegistrazione) return
+        inRegistrazione = true; fermaRec = false
+        pool.execute {
+            var rec: AudioRecord? = null
+            try {
+                if (a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    js("UltronNativoGroq($id,'errore','not-allowed')"); return@execute
+                }
+                val rate = 16000
+                val minimo = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                rec = AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minimo, 8192))
+                if (rec.state != AudioRecord.STATE_INITIALIZED) { js("UltronNativoGroq($id,'errore','audio')"); return@execute }
+                rec.startRecording()
+                js("UltronNativoGroq($id,'start','')")
+                val pcm = ByteArrayOutputStream()
+                val blocco = ShortArray(1600)                       // 100 ms
+                var parlato = false; var silenzio = 0; var totale = 0; var rumore = 0.0
+                while (!fermaRec && totale < 12000) {
+                    val n = rec.read(blocco, 0, blocco.size)
+                    if (n <= 0) break
+                    var somma = 0.0
+                    for (i in 0 until n) { val v = blocco[i].toInt(); somma += v.toDouble() * v; pcm.write(v and 0xff); pcm.write((v shr 8) and 0xff) }
+                    val rms = Math.sqrt(somma / n)
+                    totale += n * 1000 / rate
+                    if (totale <= 300) { rumore = maxOf(rumore, rms); continue }       // i primi 300 ms servono a misurare il rumore di fondo
+                    val soglia = (rumore * 2.5).coerceIn(500.0, 2500.0)
+                    if (rms > soglia) { parlato = true; silenzio = 0 } else if (parlato) silenzio += 100
+                    if (parlato && silenzio >= 1200) break
+                    if (!parlato && totale >= 6000) break
+                }
+                rec.stop()
+                if (!parlato) { js("UltronNativoGroq($id,'testo','')"); return@execute }
+                js("UltronNativoGroq($id,'elabora','')")
+                val testo = trascrivi(wav(pcm.toByteArray(), rate), chiave)
+                js("UltronNativoGroq($id,'testo',${JSONObject.quote(testo)})")
+            } catch (e: Exception) {
+                js("UltronNativoGroq($id,'errore',${JSONObject.quote(e.message ?: "errore")})")
+            } finally {
+                try { rec?.release() } catch (_: Exception) {}
+                inRegistrazione = false
+                js("UltronNativoGroq($id,'fine','')")
+            }
+        }
+    }
+
+    @JavascriptInterface fun fermaRegistrazione() { fermaRec = true }
+
+    private fun wav(pcm: ByteArray, rate: Int): ByteArray {
+        val b = java.nio.ByteBuffer.allocate(44 + pcm.size).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        b.put("RIFF".toByteArray()); b.putInt(36 + pcm.size); b.put("WAVE".toByteArray()); b.put("fmt ".toByteArray())
+        b.putInt(16); b.putShort(1); b.putShort(1); b.putInt(rate); b.putInt(rate * 2); b.putShort(2); b.putShort(16)
+        b.put("data".toByteArray()); b.putInt(pcm.size); b.put(pcm)
+        return b.array()
+    }
+
+    private fun trascrivi(audio: ByteArray, chiave: String): String {
+        val limite = "----ultron" + System.currentTimeMillis()
+        val c = URL("https://api.groq.com/openai/v1/audio/transcriptions").openConnection() as HttpURLConnection
+        c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 15000; c.readTimeout = 30000
+        c.setRequestProperty("Authorization", "Bearer $chiave")
+        c.setRequestProperty("User-Agent", "ultron")
+        c.setRequestProperty("Content-Type", "multipart/form-data; boundary=$limite")
+        c.outputStream.use { o ->
+            fun campo(nome: String, valore: String) { o.write(("--$limite\r\nContent-Disposition: form-data; name=\"$nome\"\r\n\r\n$valore\r\n").toByteArray()) }
+            campo("model", "whisper-large-v3-turbo"); campo("language", "it"); campo("response_format", "json"); campo("temperature", "0")
+            campo("prompt", "Conversazione in italiano con l'assistente Ultron.")
+            o.write(("--$limite\r\nContent-Disposition: form-data; name=\"file\"; filename=\"voce.wav\"\r\nContent-Type: audio/wav\r\n\r\n").toByteArray())
+            o.write(audio); o.write("\r\n--$limite--\r\n".toByteArray())
+        }
+        val stato = c.responseCode
+        val corpo = (if (stato >= 400) c.errorStream else c.inputStream)?.bufferedReader()?.use { it.readText() } ?: ""
+        if (stato != 200) throw RuntimeException("Groq $stato: " + corpo.take(120))
+        return JSONObject(corpo).optString("text", "").trim()
     }
 
     // --------------------------------------------------------------------------------------------- voce ---

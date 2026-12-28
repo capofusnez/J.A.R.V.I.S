@@ -31,7 +31,7 @@
   const CH = 'ultron_imp';
   const SEGRETE = ['GROQ_API_KEY', 'GEMINI_API_KEY', 'TAVILY_API_KEY', 'TELEGRAM_BOT_TOKEN', 'GOOGLE_CLIENT_SECRET'];
   const MODIFICABILI = ['NOME', 'TITOLO', 'LAT', 'LON', 'GROQ_API_KEY', 'GEMINI_API_KEY', 'TAVILY_API_KEY', 'TELEGRAM_BOT_TOKEN',
-    'TELEGRAM_CHAT_ID', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'PAROLA_RISVEGLIO'];
+    'TELEGRAM_CHAT_ID', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'PAROLA_RISVEGLIO', 'MICROFONO'];
   const leggi = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (_) { return def; } };
   const scrivi = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
   const env = k => String(leggi(CH, {})[k] || '').trim();
@@ -612,7 +612,7 @@
 
   // ------------------------------------------------------------------------- microfono e voce del telefono ---
   let parlando = 0, srAttivo = null;
-  class Riconoscitore {
+  class RiconoscitoreAndroid {
     constructor() { this.lang = 'it-IT'; this.continuous = false; this.interimResults = false; this.onresult = this.onend = this.onerror = this.onstart = null; this._fin = []; this._vivo = false; }
     start() {
       if (this._vivo) throw new Error('already started');
@@ -623,8 +623,50 @@
     stop() { if (!this._vivo) return; this._vivo = false; if (srAttivo === this) { srAttivo = null; N.fermaAscolto(); } setTimeout(() => { if (this.onend) this.onend(); }, 0); }
     abort() { this.stop(); }
   }
+  // Microfono con Whisper di Groq: registra da solo e trascrive nel cloud, senza il servizio vocale del telefono. Si parla toccando la faccia.
+  let whisperAttivo = null, avvisoGroq = false;
+  class RiconoscitoreGroq {
+    constructor() { this.lang = 'it-IT'; this.continuous = false; this.interimResults = false; this.onresult = this.onend = this.onerror = this.onstart = null; this._vivo = false; }
+    start() {
+      if (this._vivo) throw new Error('already started');
+      this._vivo = true; whisperAttivo = this;
+      if (this.continuous) {                                           // la parola di risveglio sempre in ascolto qui non c'è: si tocca la faccia
+        if (!avvisoGroq) { avvisoGroq = true; const r0 = document.getElementById('risposta'); if (r0) r0.textContent = 'Tocca la faccia e parla (microfono Groq).'; }
+        return;
+      }
+      const chiave = env('GROQ_API_KEY');
+      if (!chiave) { registra('errore', 'Microfono Groq: manca la chiave (⚙ › Cervello)'); setTimeout(() => { if (this.onerror) this.onerror({ error: 'service-not-allowed' }); this.stop(); }, 0); return; }
+      const via = () => { if (!this._vivo) return; if (parlando > 0) { setTimeout(via, 200); return; } N.registraTrascrivi(++idGroq, chiave); };
+      via();
+    }
+    stop() { if (!this._vivo) return; this._vivo = false; if (whisperAttivo === this) { whisperAttivo = null; if (!this.continuous) N.fermaRegistrazione(); } setTimeout(() => { if (this.onend) this.onend(); }, 0); }
+    abort() { this.stop(); }
+  }
+  let idGroq = 0;
+  const ALLUCINAZIONI = /sottotitoli|amara\.org|qtss|grazie per (la visione|l'attenzione)|iscriviti al canale|alla prossima/i;
+  window.UltronNativoGroq = (id, tipo, testo) => {
+    const r = whisperAttivo; if (!r || !r._vivo) return;
+    if (tipo === 'start') { if (r.onstart) r.onstart(); }
+    else if (tipo === 'testo') {
+      testo = String(testo || '').trim();
+      if (testo.length < 2 || ALLUCINAZIONI.test(testo)) return;
+      registra('ascolto', 'Microfono Groq: sentito «' + testo.slice(0, 80) + '»');
+      const x = [{ transcript: testo, confidence: 1 }]; x.isFinal = true;
+      if (r.onresult) r.onresult({ results: [x], resultIndex: 0 });
+    } else if (tipo === 'errore') {
+      const spiega = String(testo).includes('401') ? 'chiave Groq non valida' : String(testo).includes('429') ? 'limite gratuito di Groq raggiunto: riprova tra poco' : testo;
+      registra('errore', 'Microfono Groq: ' + spiega);
+      if (r.onerror) r.onerror({ error: testo === 'not-allowed' ? 'not-allowed' : 'error' });
+    } else if (tipo === 'fine') { r._vivo = false; whisperAttivo = null; if (r.onend) r.onend(); }
+  };
+  const usaGroq = () => {
+    const m = env('MICROFONO') || 'auto';
+    if (m === 'android' || !env('GROQ_API_KEY')) return false;
+    return m === 'groq' || leggi('ultron_mic_auto', '') === 'groq';
+  };
+  class Riconoscitore { constructor() { return usaGroq() ? new RiconoscitoreGroq() : new RiconoscitoreAndroid(); } }
   for (const nome of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, nome, { value: Riconoscitore, configurable: true, writable: true });
-  let ultimoErroreMic = '';
+  let ultimoErroreMic = '', erroriServizio = 0;
   window.UltronNativoStt = (tipo, testo) => {
     // il registro mostra cosa sente il microfono (senza riempirlo con i silenzi)
     if (tipo === 'finale' && testo) registra('ascolto', 'Microfono: sentito «' + testo.slice(0, 80) + '»');
@@ -634,11 +676,19 @@
         'service-not-allowed': 'questo telefono non ha un servizio di riconoscimento vocale (installa o attiva «Google»)',
         'errore-1': 'rete lenta (il riconoscimento di Google ne ha bisogno)', 'errore-2': 'rete assente (il riconoscimento di Google ne ha bisogno)', 'errore-3': 'errore audio',
         'errore-4': 'errore del server vocale', 'errore-5': 'errore interno del riconoscimento (riprovo)', 'errore-8': 'servizio vocale occupato (riprovo)',
-        'errore-9': 'il servizio vocale del telefono non ha il permesso di sentire (codice 9)', 'errore-10': 'troppe richieste al servizio vocale', 'errore-11': 'servizio vocale disattivato',
+        'errore-9': 'il servizio vocale del telefono non ha il permesso di sentire (codice 9)', 'errore-10': 'troppe richieste al servizio vocale', 'errore-11': 'collegamento al servizio vocale interrotto',
         'errore-12': 'lingua italiana non supportata dal servizio vocale', 'errore-13': 'lingua italiana non scaricata per il servizio vocale' };
       registra('errore', 'Microfono: ' + (spiega[testo] || testo));
       if (testo === 'not-allowed') N.chiediMicrofono();
       if (testo === 'not-allowed' || testo === 'service-not-allowed') { const r0 = document.getElementById('risposta'); if (r0) r0.textContent = 'Microfono: ' + spiega[testo] + '. Intanto puoi scrivere.'; }
+    }
+    if (tipo === 'errore' && ['errore-9', 'errore-10', 'errore-11', 'errore-12', 'errore-13', 'service-not-allowed'].includes(testo)) {
+      erroriServizio++;
+      if (erroriServizio >= 3 && (env('MICROFONO') || 'auto') === 'auto' && env('GROQ_API_KEY') && leggi('ultron_mic_auto', '') !== 'groq') {
+        scrivi('ultron_mic_auto', 'groq'); registra('sistema', 'Il servizio vocale del telefono non va: passo al microfono Groq. Tocca la faccia per parlare.');
+        const r0 = document.getElementById('risposta'); if (r0) r0.textContent = 'Passo al microfono Groq: tocca la faccia e parla.';
+        if (srAttivo) srAttivo.stop();
+      }
     }
     if (tipo === 'start') { ultimoErroreMic = ''; const r0 = document.getElementById('risposta'); if (r0 && r0.textContent.startsWith('Microfono:')) r0.textContent = ''; }
     const r = srAttivo; if (!r || !r._vivo) return;

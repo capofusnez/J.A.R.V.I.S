@@ -1,3 +1,9 @@
+## 3.1.0
+
+- App Android: microfono con **Whisper di Groq**. L'app registra la voce da sola (si ferma quando smetti di parlare) e la trascrive con la tua chiave Groq, senza il servizio vocale del telefono. Si parla toccando la faccia.
+- In automatico, se il servizio vocale di Android dà errori ripetuti, l'app passa da sola a Groq. Si può scegliere in ⚙ › Generale › Microfono.
+- Etichetta corretta nel registro per l'errore 11 («collegamento al servizio vocale interrotto»).
+
 ## 3.0.3
 
 - App Android: il registro (cosa sente il microfono, errori) è ora in ⚙ › Registro, visibile anche sul telefono.

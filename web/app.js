@@ -137,7 +137,7 @@ function ascoltaFrase() {
   return new Promise(fine => {
     const r = new SR(); r.lang = 'it-IT'; r.interimResults = true; let testo = '', finito = false;
     const chiudi = () => { if (!finito) { finito = true; try { r.abort(); } catch (_) {} mostraStato('standby'); fine(testo); } };
-    const timer = setTimeout(chiudi, 9000);
+    const timer = setTimeout(chiudi, window.UltronApp ? 25000 : 9000);
     r.onstart = () => { mostraStato('ascolto'); segnala('ascolto'); };
     r.onresult = e => { testo = Array.from(e.results).map(x => x[0].transcript).join(' '); $('campo').value = testo;
       if (e.results[e.results.length - 1].isFinal) { clearTimeout(timer); chiudi(); } };
