@@ -1,3 +1,7 @@
+## 3.0.3
+
+- App Android: il registro (cosa sente il microfono, errori) è ora in ⚙ › Registro, visibile anche sul telefono.
+
 ## 3.0.2
 
 - App Android: se il microfono ha un problema, il registro indica il motivo preciso (rete, servizio vocale, lingua…) invece di dire sempre «permesso negato».

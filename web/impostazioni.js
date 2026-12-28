@@ -2,14 +2,14 @@
 const J=(tag,at,...fig)=>{const e=document.createElement(tag);for(const k in at||{}){if(k==='onclick')e.onclick=at[k];else if(k==='value')e.value=at[k];else e.setAttribute(k,at[k])}e.append(...fig.filter(f=>f!=null));return e};
 const NAT=!!window.UltronApp;
 let impTab='generale',impDati=null,impTimer=null;
-const TABS=[['generale','Generale'],['cervello','Cervello'],['modelli','Modelli locali'],['voce','Voce'],['google','Google'],['moduli','Moduli'],['aggiorna','Aggiornamenti']];
+const TABS=[['generale','Generale'],['cervello','Cervello'],['modelli','Modelli locali'],['voce','Voce'],['google','Google'],['moduli','Moduli'],['aggiorna','Aggiornamenti'],['registro','Registro']];
 function msg(t,err){const m=$('impMsg');m.textContent=t||'';m.style.color=err?'#ff9a9a':'#7cf5a0'}
 async function apriImp(){$('imp').hidden=false;const d=await(await fetch('/api/impostazioni')).json();impDati=d;$('impVer').textContent='v'+d.versione;
   if(!d.modificabile)msg('Per cambiare le impostazioni apri Ultron dal computer su cui gira.',true);else msg('');disegnaTab()}
 function chiudiImp(){$('imp').hidden=true;clearInterval(impTimer)}
 $('ingranaggio').onclick=apriImp;$('impX').onclick=chiudiImp;addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('imp').hidden)chiudiImp()});
-function disegnaTab(){const n=$('impTab');n.replaceChildren(...TABS.filter(([k])=>!NAT||['generale','cervello','google','aggiorna'].includes(k)).map(([k,v])=>J('button',{type:'button',class:k===impTab?'sel':'',onclick:()=>{impTab=k;disegnaTab()}},v)));
-  clearInterval(impTimer);const c=$('impCorpo');c.replaceChildren();({generale:tGen,cervello:tCerv,modelli:tMod,voce:tVoce,google:tGoogle,moduli:tModuli,aggiorna:tAgg})[impTab](c)}
+function disegnaTab(){const n=$('impTab');n.replaceChildren(...TABS.filter(([k])=>!NAT||['generale','cervello','google','aggiorna','registro'].includes(k)).map(([k,v])=>J('button',{type:'button',class:k===impTab?'sel':'',onclick:()=>{impTab=k;disegnaTab()}},v)));
+  clearInterval(impTimer);const c=$('impCorpo');c.replaceChildren();({generale:tGen,cervello:tCerv,modelli:tMod,voce:tVoce,google:tGoogle,moduli:tModuli,aggiorna:tAgg,registro:tReg})[impTab](c)}
 function campo(c,chiave,etic,tipo,ph){const v=impDati.valori[chiave];const seg=v&&typeof v==='object';
   const i=J('input',{type:tipo||'text',placeholder:seg?(v.presente?'•••••• (già impostata: scrivi per cambiarla)':(ph||'')):(ph||''),value:seg?'':(v||''),'data-k':chiave,autocomplete:'off'});
   c.append(J('label',{},etic),i);return i}
@@ -94,6 +94,12 @@ async function tModuli(c){const aggiorna=async()=>{const d=await(await fetch('/a
       m.attivo?null:J('button',{type:'button',class:'p',onclick:async()=>{await invia_('/api/moduli',{azione:'installa',nome:m.nome});aggiorna()}},'Installa'),
       J('button',{type:'button',class:'x',onclick:async()=>{await invia_('/api/moduli',{azione:'rimuovi',nome:m.nome,in_attesa:!m.attivo});aggiorna()}},'Rimuovi')))};
   aggiorna()}
+async function tReg(c){
+  const ag=async()=>{const d=await(await fetch('/api/eventi?dopo=0')).json();const l=J('div',{style:'font-size:12px;line-height:1.5;word-break:break-word'});
+    (d.eventi||[]).slice(-40).reverse().forEach(e=>l.append(J('div',{style:'border-left:2px solid '+(e.tipo==='errore'?'#ff6b6b':'#2a7fbf')+';padding-left:6px;margin:3px 0'},e.t+'  '+e.testo)));
+    c.replaceChildren(J('p',{},"Cosa sta succedendo dentro l'app (le righe più recenti sono in alto). Se il microfono non va, leggi le righe «Microfono»."),l);
+    impTimer=setTimeout(()=>{if(impTab==='registro'&&!$('imp').hidden)ag()},2000)};
+  ag()}
 async function tAgg(c){c.append(J('p',{},'Controllo…'));const d=await(await fetch('/api/aggiornamenti')).json();c.replaceChildren();
   c.append(J('p',{},'Versione installata: '+d.versione));
   if(d.errore){c.append(J('p',{},d.errore+'.'))}
