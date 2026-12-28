@@ -33,12 +33,13 @@ jobs:
           v=$(grep -oP 'VERSIONE = "\K[0-9.]+' versione.py)
           cp android/app/build/outputs/apk/release/app-release.apk Ultron.apk
           test $(stat -c%s Ultron.apk) -gt 1000000
+          unzip -l Ultron.apk | grep -q libvosk.so
           sha256sum Ultron.apk | cut -d' ' -f1 | tr -d '\n' > Ultron.apk.sha256
           echo "v=$v" >> "$GITHUB_OUTPUT"
           ls -l Ultron.apk
       - name: Controllo contenuto
         run: |
-          unzip -l Ultron.apk | grep -E "assets/(index.html|nativo.js|testa.bin)"
+          unzip -l Ultron.apk | grep -E "assets/(index.html|nativo.js|faccia.js)"
       - uses: actions/upload-artifact@v4
         with:
           name: Ultron.apk

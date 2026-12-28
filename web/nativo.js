@@ -630,8 +630,11 @@
     start() {
       if (this._vivo) throw new Error('already started');
       this._vivo = true; whisperAttivo = this;
-      if (this.continuous) {                                           // la parola di risveglio sempre in ascolto qui non c'è: si tocca la faccia
-        if (!avvisoGroq) { avvisoGroq = true; const r0 = document.getElementById('risposta'); if (r0) r0.textContent = 'Tocca la faccia e parla (microfono Groq).'; }
+      if (this.continuous) {                                           // «Ultron» sempre in ascolto: lo sente Vosk dentro l'app (offline)
+        const p = ((typeof S !== 'undefined' && S.parola) || 'ultron').toLowerCase();
+        const v = VARIANTI_RISVEGLIO[p] || [p];
+        N.risveglioAvvia(JSON.stringify(v.concat(['ehi ' + p, 'ciao ' + p, '[unk]'])));
+        if (!avvisoGroq) { avvisoGroq = true; const r0 = document.getElementById('risposta'); if (r0 && !r0.textContent) r0.textContent = 'Dì «' + (p[0].toUpperCase() + p.slice(1)) + '» o tocca la faccia.'; }
         return;
       }
       const chiave = env('GROQ_API_KEY');
@@ -639,10 +642,24 @@
       const via = () => { if (!this._vivo) return; if (parlando > 0) { setTimeout(via, 200); return; } N.registraTrascrivi(++idGroq, chiave); };
       via();
     }
-    stop() { if (!this._vivo) return; this._vivo = false; if (whisperAttivo === this) { whisperAttivo = null; if (!this.continuous) N.fermaRegistrazione(); } setTimeout(() => { if (this.onend) this.onend(); }, 0); }
+    stop() { if (!this._vivo) return; this._vivo = false; if (whisperAttivo === this) { whisperAttivo = null; if (this.continuous) N.risveglioFerma(); else N.fermaRegistrazione(); } setTimeout(() => { if (this.onend) this.onend(); }, 0); }
     abort() { this.stop(); }
   }
   let idGroq = 0;
+  const VARIANTI_RISVEGLIO = { ultron: ['ultron', 'ultro', 'ultrone', 'ultra on', 'altron', 'oltron', 'ultra'], jarvis: ['jarvis', 'giarvis', 'iarvis'] };
+  window.UltronNativoVosk = (tipo, testo) => {
+    const r0 = document.getElementById('risposta');
+    if (tipo === 'modello') { registra('sistema', testo); if (r0) r0.textContent = testo; }
+    else if (tipo === 'pronto') { registra('sistema', 'Risveglio vocale pronto'); if (r0 && /modello vocale/.test(r0.textContent)) r0.textContent = ''; }
+    else if (tipo === 'testo') {
+      registra('ascolto', 'Risveglio: sentito «' + testo + '»');
+      const r = whisperAttivo;
+      if (r && r._vivo && r.continuous && r.onresult) { const x = [{ transcript: testo, confidence: 1 }]; x.isFinal = true; r.onresult({ results: [x], resultIndex: 0 }); }
+    } else if (tipo === 'errore') {
+      registra('errore', 'Risveglio vocale: ' + testo);
+      if (r0) r0.textContent = 'Il risveglio vocale non parte (' + testo + '): tocca la faccia per parlare.';
+    }
+  };
   const ALLUCINAZIONI = /sottotitoli|amara\.org|qtss|grazie per (la visione|l'attenzione)|iscriviti al canale|alla prossima/i;
   window.UltronNativoGroq = (id, tipo, testo) => {
     const r = whisperAttivo; if (!r || !r._vivo) return;
@@ -662,7 +679,7 @@
   const usaGroq = () => {
     const m = env('MICROFONO') || 'auto';
     if (m === 'android' || !env('GROQ_API_KEY')) return false;
-    return m === 'groq' || leggi('ultron_mic_auto', '') === 'groq';
+    return true;                                                       // automatico o Groq: Vosk ascolta «Ultron», Whisper trascrive la frase
   };
   class Riconoscitore { constructor() { return usaGroq() ? new RiconoscitoreGroq() : new RiconoscitoreAndroid(); } }
   for (const nome of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, nome, { value: Riconoscitore, configurable: true, writable: true });
@@ -710,11 +727,11 @@
   let tid = 0; const enunciati = {};
   Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, writable: true, value: function (testo) { this.text = testo; this.lang = 'it-IT'; this.rate = 1; this.pitch = 1; this.volume = 1; this.onend = this.onerror = this.onboundary = null; } });
   Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
-    speak(u) { const id = ++tid; enunciati[id] = u; parlando++; N.parla(id, u.text, u.rate || 1); },
+    speak(u) { const id = ++tid; enunciati[id] = u; parlando++; if (N.risveglioPausa) N.risveglioPausa(true); N.parla(id, u.text, u.rate || 1); },
     cancel() { const l = Object.keys(enunciati).map(Number); N.zittisci(); l.forEach(id => fineVoce(id)); },
     getVoices() { return []; }, speaking: false, pending: false, paused: false,
   } });
-  function fineVoce(id) { const u = enunciati[id]; if (!u) return; delete enunciati[id]; parlando = Math.max(0, parlando - 1); if (u.onend) u.onend({}); }
+  function fineVoce(id) { const u = enunciati[id]; if (!u) return; delete enunciati[id]; parlando = Math.max(0, parlando - 1); if (parlando === 0 && N.risveglioPausa) setTimeout(() => { if (parlando === 0) N.risveglioPausa(false); }, 400); if (u.onend) u.onend({}); }
   window.UltronNativoTts = (id, tipo, n) => {
     if (tipo === 'range') { const u = enunciati[id]; if (u && u.onboundary) u.onboundary({ charIndex: n }); }
     else if (tipo === 'fine') fineVoce(id);

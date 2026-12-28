@@ -45,3 +45,9 @@ android {
     // la pagina di Ultron è la stessa cartella web/ del programma per PC
     sourceSets["main"].assets.srcDirs("../../web")
 }
+
+dependencies {
+    // riconoscimento della parola di risveglio, offline (il modello italiano si scarica al primo avvio)
+    implementation("com.alphacephei:vosk-android:0.3.47")
+    implementation("net.java.dev.jna:jna:5.13.0@aar")
+}

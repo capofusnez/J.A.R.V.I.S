@@ -34,6 +34,7 @@ class Ponte(private val a: MainActivity, private val web: WebView) {
     private val main = Handler(Looper.getMainLooper())
     private val pool = Executors.newCachedThreadPool()
     private var sr: SpeechRecognizer? = null
+    val risveglio = Risveglio(a) { js(it) }
     private var tts: TextToSpeech? = null
     private var ttsPronto = false
     private val inCoda = ArrayList<Triple<Int, String, Float>>()
@@ -175,6 +176,7 @@ class Ponte(private val a: MainActivity, private val web: WebView) {
     fun registraTrascrivi(id: Int, chiave: String) {
         if (inRegistrazione) return
         inRegistrazione = true; fermaRec = false
+        risveglio.ferma()
         pool.execute {
             var rec: AudioRecord? = null
             try {
@@ -219,6 +221,11 @@ class Ponte(private val a: MainActivity, private val web: WebView) {
     }
 
     @JavascriptInterface fun fermaRegistrazione() { fermaRec = true }
+
+    // parola di risveglio sempre in ascolto (Vosk, offline)
+    @JavascriptInterface fun risveglioAvvia(grammatica: String) { risveglio.avvia(grammatica) }
+    @JavascriptInterface fun risveglioFerma() { risveglio.ferma() }
+    @JavascriptInterface fun risveglioPausa(p: Boolean) { risveglio.pausa = p }
 
     private fun wav(pcm: ByteArray, rate: Int): ByteArray {
         val b = java.nio.ByteBuffer.allocate(44 + pcm.size).order(java.nio.ByteOrder.LITTLE_ENDIAN)
@@ -283,7 +290,7 @@ class Ponte(private val a: MainActivity, private val web: WebView) {
         am.cancel(intento(a, id, ""))
     }
 
-    fun chiudi() { ferma(); tts?.shutdown() }
+    fun chiudi() { ferma(); risveglio.chiudi(); tts?.shutdown() }
 
     companion object {
         fun intento(c: Context, id: Int, testo: String): PendingIntent =

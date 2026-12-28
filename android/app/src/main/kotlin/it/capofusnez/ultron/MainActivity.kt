@@ -97,8 +97,8 @@ class MainActivity : Activity() {
     }
 
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); web.saveState(o) }
-    override fun onResume() { super.onResume(); web.onResume(); web.evaluateJavascript("window.UltronNativoRiprendi&&UltronNativoRiprendi()", null) }
-    override fun onPause() { super.onPause(); web.onPause() }
+    override fun onResume() { super.onResume(); web.onResume(); ponte.risveglio.inRipresa(); web.evaluateJavascript("window.UltronNativoRiprendi&&UltronNativoRiprendi()", null) }
+    override fun onPause() { super.onPause(); ponte.risveglio.inPausa(); web.onPause() }
     override fun onDestroy() { ponte.chiudi(); web.destroy(); super.onDestroy() }
 
     @Deprecated("Deprecated in Java")

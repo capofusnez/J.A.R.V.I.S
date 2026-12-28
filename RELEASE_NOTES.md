@@ -1,3 +1,9 @@
+## 3.2.0
+
+- App Android: **«Ultron» sempre in ascolto** dentro l'app, senza il servizio vocale del telefono (riconoscimento offline con Vosk). Dici «Ultron», l'app risponde e la frase che segue la trascrive Groq. Funziona con l'app aperta sullo schermo; si può sempre toccare la faccia.
+- Al primo avvio l'app scarica una volta sola il modello vocale italiano (circa 48 MB): resta nel telefono anche dopo gli aggiornamenti.
+- Nuova **testa da robot** fatta di cifre 0 e 1: visiera con occhi a fessura che seguono lo sguardo e battono le palpebre, naso, pannelli, collo, bocca con denti metallici che si muove parlando. Al posto della testa umana, meno inquietante.
+
 ## 3.1.0
 
 - App Android: microfono con **Whisper di Groq**. L'app registra la voce da sola (si ferma quando smetti di parlare) e la trascrive con la tua chiave Groq, senza il servizio vocale del telefono. Si parla toccando la faccia.

@@ -25,5 +25,5 @@ I comandi del PC (spegni, apri programmi, leggi lo schermo), i moduli, i modelli
 ## Aggiornare
 ⚙ › **Aggiornamenti** controlla la nuova versione e apre il download: tocca il file per installarlo sopra la vecchia (si tengono impostazioni e appunti).
 
-## Crediti
-Testa 3D: Lee Perry-Smith, CC-BY 3.0.
+## Chiamarlo a voce
+Con l'app aperta sullo schermo basta dire «Ultron»: lo sente un riconoscitore offline (Vosk) dentro l'app, poi la frase la trascrive Groq. Al primo avvio scarica il modello italiano (circa 48 MB, una volta sola). A schermo spento Android non lascia usare il microfono: in quel caso riapri l'app. Si può sempre toccare la faccia per parlare.
