@@ -1,4 +1,4 @@
-// La scena di sfondo: un reattore di anelli fatti soltanto di cifre 0 e 1 che ruotano; il nucleo pulsa seguendo le sillabe di quello che dice. Intorno, la rete degli appunti.
+// La scena di sfondo: una sfera dorata di cifre 0 e 1 con orbite, satelliti e barre di spettro; pulsa seguendo le sillabe di quello che dice. Intorno, la rete degli appunti.
 const Scena = (() => {
   const cv = document.getElementById('scena'), x = cv.getContext('2d');
   let W = 0, H = 0, DPR = 1, stato = 'standby', ultimo = 0, colore = '#34b3ff', tempo = 0;
@@ -92,59 +92,98 @@ const Scena = (() => {
   const liscia = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
   const ash = (i, j) => { let h = (i * 374761393 + j * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
 
-  // ------------------------------------------------------------------------------------ il reattore ---
-  // Anelli di cifre 0 e 1 che ruotano. Al centro un nucleo che pulsa: quando Ultron parla segue le sillabe (la stessa bocca di prima
-  // guida l'ampiezza), quando ascolta gli anelli si allargano, quando elabora una luce li percorre, da muto si spengono.
+  // ---------------------------------------------------------------------------------- la sfera dorata ---
   const PIANO = (navigator.hardwareConcurrency || 4) <= 4;          // PC datati: 30 fotogrammi al secondo bastano
   let saltato = false;
   const F = { blink: 0, px: 0, py: 0, sopr: 0, buio: 1, yaw: 0, pitch: 0, roll: 0, scala: 1, amp: 0, giro: 0, vel: 1 };
   let mira = { x: 0, y: 0 }, ultimaMira = 0, prossimoBattito = 2, battitoInizio = -9;
-  const ANELLI = [
-    { r: 1.0, n: 140, v: .12, f: .085, a: .55, tratti: 4 },
-    { r: .84, n: 108, v: -.2, f: .075, a: .7, tratti: 0 },
-    { r: .68, n: 80, v: .34, f: .07, a: .8, tratti: 3 },
-    { r: .52, n: 56, v: -.5, f: .065, a: .9, tratti: 0 },
-  ];
-  const NUCLEO = [{ r: .1, n: 8 }, { r: .2, n: 16 }, { r: .3, n: 24 }, { r: .4, n: 32 }];
+  // La sfera dorata: un globo di cifre che gira, orbite con satelliti, raggi di energia, barre di spettro e tacche tutt'intorno.
+  const ORO = '#ffcc3a', CHIARO = '#fff3cf', AZZ = '#4ab8ff';
+  const ORBITE = [{ r: 1.34, t: .32, ph: 0, col: AZZ, v: .5 }, { r: 1.5, t: -.26, ph: 2, col: ORO, v: -.38 }, { r: 1.64, t: .2, ph: 4, col: AZZ, v: .28 }, { r: 1.25, t: -.4, ph: 1, col: ORO, v: .62 }];
+  const RIGHE = []; for (let la = -84; la <= 84; la += 7) RIGHE.push(la);
+  let qual = 1, fpsMedio = 60;
   function disegna(ms) {
     if (PIANO && (saltato = !saltato)) { requestAnimationFrame(disegna); return; }
     const dt = Math.min((ms - ultimo) / 1000, .1); ultimo = ms; tempo += dt;
+    fpsMedio += (1 / Math.max(dt, .001) - fpsMedio) * .05; qual = fpsMedio < 28 ? .55 : fpsMedio < 45 ? .8 : 1;       // se il telefono fatica, meno cifre
     x.clearRect(0, 0, W, H);
     const c = centro(), { R } = c;
     aggiornaVolto(dt);
     disegnaRete(c);
-    const fx = c.cx + F.px * R * .03, fy = c.cy + Math.sin(tempo * .9) * R * .015 + F.py * R * .03;
-    const S = R * .74 * F.scala * (1 + F.amp * .04);
-    const fs = Math.max(8, Math.round(R / 24));
-    x.font = `600 ${fs}px ui-monospace,Menlo,Consolas,monospace`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const fx = c.cx + F.px * R * .03, fy = c.cy + Math.sin(tempo * .9) * R * .012 + F.py * R * .03;
+    const U = R * .86 * F.scala, amp = F.amp, buio = F.buio;
     F.giro += dt * F.vel;
-    const sweep = (stato === 'elabora' ? tempo * 3.2 : tempo * .8) % (Math.PI * 2);
-    const luce = (ang) => { let d = Math.abs(((ang - sweep) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI); return Math.max(0, 1 - d / .9); };
-    const cifra = (px, py, a, bianco, k) => {
-      const c01 = ((ash(k, 7) * 3 + tempo * (.25 + ash(7, k) * 1.4)) | 0) & 1;
-      x.globalAlpha = Math.min(1, a * F.buio); x.fillStyle = bianco ? '#ffffff' : colore; x.fillText(c01 ? '1' : '0', px, py);
+    const elabora = stato === 'elabora', ascolta = stato === 'ascolto', parla = stato === 'parla', muto = stato === 'muto';
+    const vivo = muto ? .35 : 1;
+    // alone
+    x.globalCompositeOperation = 'lighter';
+    let g = x.createRadialGradient(fx, fy, 0, fx, fy, U * 1.3);
+    g.addColorStop(0, `rgba(255,204,58,${(.18 + amp * .22 + (ascolta ? .08 : 0)) * vivo * buio})`); g.addColorStop(1, 'rgba(255,204,58,0)');
+    x.fillStyle = g; x.fillRect(fx - U * 1.4, fy - U * 1.4, U * 2.8, U * 2.8);
+    // barre di spettro tutt'intorno
+    const NB = Math.round(150 * qual), rb = U * 1.02;
+    x.lineWidth = Math.max(1.2, U * 2 * Math.PI / NB * .3); x.lineCap = 'butt';
+    for (let k = 0; k < NB; k++) {
+      const A = k / NB * Math.PI * 2, base = .008 + .006 * Math.sin(k * .43 + tempo * .8) + (ascolta ? .012 : 0);
+      const viva = parla ? amp * (.07 + .05 * Math.sin(k * .7 + tempo * 11) + .04 * Math.sin(k * 1.9 - tempo * 7)) : 0;
+      const h = U * Math.max(.01, base + Math.max(0, viva)), ca = Math.cos(A), sa = Math.sin(A);
+      x.strokeStyle = k % 4 ? ORO : AZZ; x.globalAlpha = (.55 + .3 * (viva > .05)) * vivo * buio;
+      x.beginPath(); x.moveTo(fx + ca * rb, fy + sa * rb); x.lineTo(fx + ca * (rb + h), fy + sa * (rb + h)); x.stroke();
+    }
+    // tacche e segmenti
+    x.lineWidth = 1.2; x.strokeStyle = ORO; x.globalAlpha = .55 * vivo * buio;
+    for (let k = 0; k < 200; k++) { const A = k / 200 * Math.PI * 2 + F.giro * .02, l = k % 10 ? U * .018 : U * .045, r1 = U * .97; x.beginPath(); x.moveTo(fx + Math.cos(A) * r1, fy + Math.sin(A) * r1); x.lineTo(fx + Math.cos(A) * (r1 - l), fy + Math.sin(A) * (r1 - l)); x.stroke(); }
+    x.lineWidth = Math.max(2.5, U * .018); const NS = 40, att = Math.round(NS * (.55 + .4 * Math.min(1, amp + (ascolta ? .4 : 0) + (elabora ? .5 : 0))));
+    for (let i = 0; i < NS; i++) { x.globalAlpha = (i < att ? .95 : .2) * vivo * buio; x.strokeStyle = i < att ? ORO : '#8a6a10'; x.beginPath(); x.arc(fx, fy, U * .93, i / NS * Math.PI * 2 + F.giro * .05, (i + .88) / NS * Math.PI * 2 + F.giro * .05); x.stroke(); }
+    x.globalAlpha = .5 * vivo * buio; x.lineWidth = 1; x.strokeStyle = AZZ; x.beginPath(); x.arc(fx, fy, U * .85, 0, Math.PI * 2); x.stroke();
+    x.globalCompositeOperation = 'source-over';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    let fontAtt = 0, fillAtt = '';
+    const dig = (px, py, fs, col, a, k) => {
+      const f = Math.round(fs); if (f !== fontAtt) { fontAtt = f; x.font = `600 ${f}px ui-monospace,Menlo,Consolas,monospace`; }
+      if (col !== fillAtt) { fillAtt = col; x.fillStyle = col; }
+      x.globalAlpha = Math.min(1, a * buio * vivo);
+      x.fillText(((ash(k, 7) * 3 + tempo * (.2 + ash(7, k) * 1.3)) | 0) & 1 ? '1' : '0', px, py);
     };
-    for (let i = 0; i < ANELLI.length; i++) {
-      const A = ANELLI[i], r = S * A.r * (1 + (stato === 'ascolto' ? .05 : 0) + F.amp * .03 * (i + 1) / 4);
-      for (let k = 0; k < A.n; k++) {
-        const ang = k / A.n * Math.PI * 2 + F.giro * A.v;
-        if (A.tratti) { const s = (k / A.n * A.tratti) % 1; if (s < .12) continue; }     // spazi tra i tratti
-        const l = luce(ang);
-        cifra(fx + Math.cos(ang) * r, fy + Math.sin(ang) * r, A.a * (.72 + .28 * Math.sin(ang * 3 + tempo)) * .95 + l * .5, l > .55, k + i * 100);
+    // la sfera
+    const Rg = U * .56 * (1 + amp * .045), rot = F.giro * .42, tilt = -.2, ct = Math.cos(tilt), st = Math.sin(tilt);
+    const sweep = elabora ? (tempo * 2.6) % (Math.PI * 2) : -9;
+    for (let ri = 0; ri < RIGHE.length; ri++) {
+      const la = RIGHE[ri] * Math.PI / 180, cl = Math.cos(la), sl = Math.sin(la), n = Math.max(6, Math.round(Rg * cl / (U * .0125) * qual));
+      for (let k = 0; k < n; k++) {
+        const lo = k / n * Math.PI * 2 + rot + ri * .13, X = Rg * cl * Math.sin(lo), Y0 = Rg * sl, Z0 = Rg * cl * Math.cos(lo);
+        const Y = Y0 * ct - Z0 * st, Z = (Y0 * st + Z0 * ct) / Rg;
+        if (Z < -.06) continue;
+        let a = .22 + .8 * Z, bianco = Z > .84;
+        if (elabora) { const d = Math.abs(((lo - sweep) % 6.283 + 9.425) % 6.283 - 3.1416); if (d < .5) { a += (1 - d / .5) * .7; bianco = true; } }
+        if (parla) a += amp * .25 * Z;
+        dig(fx + X, fy - Y, U * (.028 + .028 * Z), bianco ? CHIARO : ORO, a, ri * 97 + k);
       }
     }
-    // il nucleo: più grande e luminoso quando parla
-    const amp = F.amp;
-    for (let i = 0; i < NUCLEO.length; i++) {
-      const N = NUCLEO[i];
-      for (let k = 0; k < N.n; k++) {
-        const ang = k / N.n * Math.PI * 2 + F.giro * (i % 2 ? -.9 : .9);
-        const onda = 1 + amp * .55 * Math.sin(ang * (3 + i) + tempo * 9) + amp * .25;
-        const r = S * N.r * onda * (1 + Math.sin(tempo * 1.6 + i) * .03);
-        cifra(fx + Math.cos(ang) * r, fy + Math.sin(ang) * r, .55 + amp * .45 + (i === 0 ? .2 : 0), amp > .45 && i < 2, k + i * 37 + 500);
+    // le orbite, con il satellite
+    for (let oi = 0; oi < ORBITE.length; oi++) {
+      const O = ORBITE[oi], r = U * O.r * .62 * (1 + (ascolta ? .04 : 0) + amp * .02), n = Math.round(110 * qual), sat = O.ph + tempo * O.v * (elabora ? 3 : 1) * 1.2;
+      for (let k = 0; k < n; k++) {
+        const A = k / n * Math.PI * 2 + O.ph, f = (Math.sin(A + F.giro * O.v * .3) + 1) / 2, d = Math.abs(((A - sat) % 6.283 + 9.425) % 6.283 - 3.1416);
+        dig(fx + Math.cos(A) * r, fy + Math.sin(A) * r * O.t * 2.2, U * (.022 + .016 * f), f > .55 ? CHIARO : O.col, .22 + .65 * f + (d < .5 ? .5 : 0), oi * 311 + k);
       }
+      const px = fx + Math.cos(sat) * r, py = fy + Math.sin(sat) * r * O.t * 2.2;
+      x.globalCompositeOperation = 'lighter';
+      const gg = x.createRadialGradient(px, py, 0, px, py, U * .06); gg.addColorStop(0, 'rgba(255,255,255,.95)'); gg.addColorStop(1, 'rgba(255,255,255,0)');
+      x.globalAlpha = vivo * buio; x.fillStyle = gg; x.fillRect(px - U * .06, py - U * .06, U * .12, U * .12); fillAtt = ''; x.globalCompositeOperation = 'source-over';
     }
-    cifra(fx, fy, .9 + amp * .1, true, 999);
+    // raggi di energia: dalla sfera verso l'esterno quando ascolta, elabora o parla
+    const forza = Math.max(parla ? amp : 0, ascolta ? .5 : 0, elabora ? .6 : 0);
+    if (forza > .05) {
+      x.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 7; i++) {
+        const A = i / 7 * Math.PI * 2 + F.giro * .3 + Math.sin(tempo * .7 + i) * .2, r0 = Rg * .95, r1 = U * (.85 + .1 * Math.sin(tempo * 3 + i));
+        x.strokeStyle = i % 2 ? AZZ : ORO; x.lineWidth = 1.4; x.globalAlpha = forza * .6 * buio;
+        x.beginPath(); x.moveTo(fx + Math.cos(A) * r0, fy + Math.sin(A) * r0); x.lineTo(fx + Math.cos(A) * r1, fy + Math.sin(A) * r1); x.stroke();
+      }
+      x.globalCompositeOperation = 'source-over';
+    }
+    x.globalAlpha = 1;
     requestAnimationFrame(disegna);
   }
 

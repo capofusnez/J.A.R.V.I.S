@@ -1,3 +1,9 @@
+## 3.3.0
+
+- Nuovo aspetto: la **sfera dorata**. Un globo di cifre 0 e 1 che gira, con quattro orbite e satelliti luminosi, tacche, segmenti e barre di spettro tutt'intorno.
+- Quando parla la sfera pulsa e le barre seguono la voce; quando ascolta si illumina e partono i raggi; quando elabora le orbite corrono e una luce attraversa il globo; da muto si spegne.
+- Se il telefono fatica, la sfera riduce da sola il numero di cifre.
+
 ## 3.2.1
 
 - Via la testa: al suo posto un **reattore** di anelli di cifre 0 e 1 che ruotano. Il nucleo pulsa con la voce quando Ultron parla, gli anelli si allargano quando ascolta, una luce li percorre quando elabora.
